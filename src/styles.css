@@ -341,6 +341,7 @@ h1, h2, h3, h4 { font-family: "Space Grotesk", system-ui, sans-serif; }
 .game-player-card[data-active="you"], .game-player-card[data-active="opp"] { border-color: color-mix(in oklab, var(--player-accent) 68%, transparent); box-shadow: 0 0 0 1px color-mix(in oklab, var(--player-accent) 24%, transparent), 0 4px 12px color-mix(in oklab, var(--player-accent) 13%, transparent); }
 .game-player-photo { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 9999px; overflow: hidden; background: var(--player-accent); color: var(--player-on-accent); font-size: 14px; }
 .game-player-photo > svg { width: 13px; height: 13px; }
+.game-player-rating { display: block; margin-top: 2px; font-size: 9px; font-weight: 600; opacity: .7; font-variant-numeric: tabular-nums; }
 .game-player-name { min-width: 0; font-size: 10px; font-weight: 700; line-height: 1.1; overflow-wrap: normal; word-break: normal; }
 .game-clock { --player-accent: var(--ivory); --player-on-accent: var(--ivory-ink); flex: 0 0 auto; display: grid; place-items: center; min-width: 58px; min-height: 46px; padding: 6px 9px; border: 1px solid color-mix(in oklab, var(--player-accent) 18%, transparent); border-radius: 12px; background: color-mix(in oklab, var(--player-accent) 10%, var(--secondary)); color: var(--foreground); font-weight: 700; font-size: 14px; line-height: 1; font-variant-numeric: tabular-nums; }
 .game-clock[data-piece="b"] { --player-accent: var(--ebony-shine); --player-on-accent: var(--foreground); }

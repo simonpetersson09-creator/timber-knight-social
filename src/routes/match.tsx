@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import { GamePlayerCard } from "@/components/GamePlayerCard";
+import { formatDelta, formatRating } from "@/lib/rating";
 import { GameClock } from "@/components/GameClock";
 import { CapturedPieces } from "@/components/CapturedPieces";
 import { MoveHistory } from "@/components/MoveHistory";
@@ -506,7 +507,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
   const card = (pid: string | null | undefined, c: "w" | "b") => {
     const p = pid ? players[pid] : null;
     return (
-      <GamePlayerCard name={p ? `${displayName(p)}${p.country ? ` ${flagOf(p.country)}` : ""}` : "…"} avatar={p?.avatar} color={c}
+      <GamePlayerCard name={p ? `${displayName(p)}${p.country ? ` ${flagOf(p.country)}` : ""}` : "…"} avatar={p?.avatar} color={c} rating={p ? formatRating(p.rating, p.rated_games) : undefined}
         active={g.status === "active" && turn === c ? (c === myColor ? "you" : "opp") : undefined} />
     );
   };
@@ -596,6 +597,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
           <Piece color={g.result === "d" ? "w" : (g.result as "w" | "b")} type="k" className="mx-auto size-20" />
           <h2 className="brand-wordmark text-3xl">{title}</h2>
           <p className="text-muted-foreground">{reasonText}</p>
+          {typeof d?.ratingDelta === "number" && <p className="font-semibold">{t("rating")} {meP ? formatRating(meP.rating, meP.rated_games) : ""} <span className={d.ratingDelta >= 0 ? "text-primary" : "text-destructive"}>({formatDelta(d.ratingDelta)})</span></p>}
           <ResultShareButton title="Mr B Chess" text={`${title} – ${reasonText} · ${opp ? displayName(opp) : t("playOnline")}`} />
           <button className="action-btn action-ghost" onClick={() => setShowResult(false)}><Eye className="size-4" />{t("viewBoard")}</button>
           <button className="action-btn action-gold" disabled={leavingHome} onClick={() => void goHome()}>{t("home")}</button>

@@ -29,6 +29,9 @@ import { noteGameFinished, setGameplayActive, showPostMatchAd } from "@/lib/ads"
 import { onGameFinished } from "@/lib/rate";
 import { checkpointClock, completeSavedGame, createGame, deleteGame, getGame, rematchConfig, saveGame, type Color, type SavedGame } from "@/lib/storage";
 import { ResultShareButton } from "@/components/ResultShareButton";
+import { rateComputerGame } from "@/lib/players.functions";
+import { getCred } from "@/lib/identity";
+import { COMPUTER_RATINGS, formatDelta, formatRating } from "@/lib/rating";
 
 export const Route = createFileRoute("/play")({
   validateSearch: (s: Record<string, unknown>): { id: string; notice?: typeof PLAY_FALLBACK_NOTICE } => {
@@ -61,7 +64,9 @@ function Play() {
   const { id, notice: noticeParam } = Route.useSearch();
   const navigate = useNavigate();
   const { t } = useI18n();
-  const { me } = useMe();
+  const { me, reload } = useMe();
+  const reloadMe = useRef(reload);
+  reloadMe.current = reload;
   const game = useRef(new Chess()).current;
   const [saved, setSaved] = useState<SavedGame | null>(null);
   const [, setTick] = useState(0);
@@ -82,6 +87,7 @@ function Play() {
   };
   const [now, setNow] = useState(() => Date.now());
   const [showEnd, setShowEnd] = useState(false);
+  const [ratingDelta, setRatingDelta] = useState<number | null>(null);
   const [reviewPly, setReviewPly] = useState<number | null>(null);
   const [startingNewGame, setStartingNewGame] = useState(false);
   const startingNewGameRef = useRef(false);
@@ -156,6 +162,12 @@ function Play() {
     setShowEnd(false);
     setReviewPly(null);
     const outcome = res.winner === null ? "draw" : res.winner === s.human ? "win" : "loss";
+    setRatingDelta(null);
+    if (s.mode === "ai") {
+      // Server rates each local game id once, so a recovered finish never double-counts.
+      void rateComputerGame({ data: { ...getCred(), gameId: s.id, level: s.level, score: outcome === "win" ? 1 : outcome === "draw" ? 0.5 : 0 } })
+        .then((r) => { if (r && finishedGame.current === s.id) { setRatingDelta(r.delta); reloadMe.current(true); } }).catch(() => {});
+    }
     // Keep an explicit ending too: an agreed draw cannot be inferred from the final PGN.
     const completed: SavedGame = { ...s, completion: { winner: res.winner, reason: res.reason } };
     savedRef.current = completed;
@@ -405,6 +417,7 @@ function Play() {
   const boardLastMove = reviewing ? lastMoveOf(boardGame) : lastMove;
   const card = (c: Color) => (
     <GamePlayerCard name={nameOf(c)} avatar={c === human ? me?.avatar : undefined} computer={vsAi && c !== human} level={saved.level} color={c}
+      rating={vsAi ? c === human ? (me ? formatRating(me.rating, me.rated_games) : undefined) : String(COMPUTER_RATINGS[saved.level]) : undefined}
       active={activeKind(c)} thinking={thinking && vsAi && c !== human} thinkingLabel={t("thinking")} />
   );
   const clock = (c: Color) => (
@@ -492,6 +505,7 @@ function Play() {
           <Piece color={result?.winner ?? "w"} type="k" className="mx-auto size-20" />
           <h2 className="brand-wordmark text-3xl">{title}</h2>
           <p className="text-muted-foreground">{resultText()}</p>
+          {vsAi && ratingDelta !== null && <p className="font-semibold">{t("rating")} {formatRating((me?.rating ?? 0), me?.rated_games)} <span className={ratingDelta >= 0 ? "text-primary" : "text-destructive"}>({formatDelta(ratingDelta)})</span></p>}
           <ResultShareButton title="Mr B Chess" text={`${title} – ${resultText()}${vsAi ? ` · ${t(saved.level)}` : ""}`} />
           <button onClick={() => setShowEnd(false)} className="action-btn action-ghost"><Eye className="size-4" />{t("viewBoard")}</button>
           <button onClick={() => void playAgain()} disabled={startingNewGame} className="action-btn action-gold">{t("playAgain")}</button>

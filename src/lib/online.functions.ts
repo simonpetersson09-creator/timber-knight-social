@@ -153,7 +153,9 @@ export const getOnlineGame = createServerFn({ method: "POST" })
     const ids = [fresh.white, fresh.black, fresh.host].filter((x): x is string => !!x);
     const { data: ps } = await a.from("players").select(PLAYER_COLS).in("id", ids);
     const { data: chat } = await a.from("game_chat").select("id, player, phrase, created_at").eq("game_id", g.id).gt("id", data.after).order("id").limit(50);
-    return { me, game: fresh, players: ps ?? [], chat: chat ?? [] };
+    const { data: rated } = fresh.status === "finished" ? await a.from("matches").select("rating_delta_w, rating_delta_b").eq("game_id", g.id).maybeSingle() : { data: null };
+    const ratingDelta = rated ? (fresh.white === me ? rated.rating_delta_w : fresh.black === me ? rated.rating_delta_b : null) : null;
+    return { me, game: fresh, players: ps ?? [], chat: chat ?? [], ratingDelta };
   });
 
 async function loadActive(a: DB, gameId: string, me: string) {

@@ -1,0 +1,34 @@
+import { describe, expect, it } from "vitest";
+import { COMPUTER_RATINGS, formatDelta, formatRating, glicko } from "./rating";
+
+describe("rating", () => {
+  it("new players start at 1500 and are provisional for 10 games", () => {
+    expect(formatRating(undefined, 0)).toBe("1500?");
+    expect(formatRating(1612.4, 9)).toBe("1612?");
+    expect(formatRating(1612.4, 10)).toBe("1612");
+  });
+  it("a win raises and a loss lowers the rating", () => {
+    expect(glicko(1500, 350, 1500, 350, 1).r).toBeGreaterThan(1500);
+    expect(glicko(1500, 350, 1500, 350, 0).r).toBeLessThan(1500);
+    expect(Math.round(glicko(1500, 350, 1500, 350, 0.5).r)).toBe(1500);
+  });
+  it("new players move fast, established players slowly", () => {
+    const fresh = glicko(1500, 350, 1500, 350, 1).r - 1500;
+    const settled = glicko(1500, 60, 1500, 60, 1).r - 1500;
+    expect(fresh).toBeGreaterThan(100);
+    expect(settled).toBeLessThan(15);
+  });
+  it("uncertainty shrinks after each game", () => {
+    expect(glicko(1500, 350, 1500, 350, 1).rd).toBeLessThan(350);
+  });
+  it("beating a stronger computer level gives more", () => {
+    const vsHard = glicko(1500, 100, COMPUTER_RATINGS.hard, 50, 1).r;
+    const vsBeginner = glicko(1500, 100, COMPUTER_RATINGS.beginner, 50, 1).r;
+    expect(vsHard).toBeGreaterThan(vsBeginner);
+  });
+  it("formats changes", () => {
+    expect(formatDelta(12)).toBe("+12");
+    expect(formatDelta(-7)).toBe("−7");
+    expect(formatDelta(0)).toBe("±0");
+  });
+});

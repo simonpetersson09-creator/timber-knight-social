@@ -5,9 +5,9 @@ import { PlayerAvatar } from "./PlayerAvatar";
 
 const ICONS = { pawn: ChessPawn, knight: ChessKnight, bishop: ChessBishop, crown: Crown };
 
-export function GamePlayerCard({ name, avatar, computer, level, active, color, thinking, thinkingLabel }: {
+export function GamePlayerCard({ name, avatar, computer, level, active, color, thinking, thinkingLabel, rating }: {
   name: string; avatar?: string | undefined; computer?: boolean; level?: Level | undefined;
-  active?: "you" | "opp" | undefined; color: "w" | "b"; thinking?: boolean; thinkingLabel?: string;
+  active?: "you" | "opp" | undefined; color: "w" | "b"; thinking?: boolean; thinkingLabel?: string; rating?: string | undefined;
 }) {
   const ComputerIcon = computer && level ? ICONS[COMPUTER_OPPONENTS[level].icon] : ChessPawn;
   const isThinking = !!computer && !!thinking;
@@ -15,6 +15,6 @@ export function GamePlayerCard({ name, avatar, computer, level, active, color, t
     <span className="game-player-photo">{computer ? isThinking ? (
       <span className="computer-thinking" role="status" aria-label={thinkingLabel}><i /><i /><i /></span>
     ) : <ComputerIcon /> : <PlayerAvatar avatar={avatar} />}</span>
-    <span className="game-player-name">{name}</span>
+    <span className="game-player-name">{name}{rating && <span className="game-player-rating">{rating}</span>}</span>
   </div>;
 }

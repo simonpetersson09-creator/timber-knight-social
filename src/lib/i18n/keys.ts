@@ -22,7 +22,7 @@ export const KEYS = [
   "legalTerms", "legalTermsText", "legalAppAdsText",
   "moveHistory", "finalPosition", "searchHint", "adChoicesUnavailable",
   "friendComparisonAhead", "friendComparisonBehind", "friendComparisonEven",
-  "viewBoard",
+  "viewBoard", "rating",
 ] as const;
 export type Key = (typeof KEYS)[number];
 

@@ -55,3 +55,4 @@ use the editor.
 
 - Online match updates use a data-free Realtime broadcast doorbell (`chess-game-<id>`, sent by database triggers) that makes clients re-read through server functions, with slow polling as fallback — keeps tables closed to clients while moves arrive instantly.
 - Launcher artwork has its source of truth in `resources/icon.png`; `scripts/make-icons.mjs` regenerates native/web sizes and Capacitor copy/sync hooks install them so regenerated native projects never revert to default icons.
+- Player rating is Glicko-1 computed in the database (`chess_glicko`): online games in the completion trigger (deltas on `matches`), computer games via `rate_chess_computer` deduped per local game id against fixed level ratings; `src/lib/rating.ts` mirrors the formula for tests/display — keeps ratings tamper-proof.

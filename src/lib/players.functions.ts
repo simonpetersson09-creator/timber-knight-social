@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { cleanName, friendCode } from "./profile";
+import { COMPUTER_RATINGS } from "./rating";
 import { Cred, PLAYER_COLS as COLS, allMatches, auth, db, enforceAbuseLimit, requestSubject, sha256 as hash, stockholmDay } from "./server/core";
 
 export const registerPlayer = createServerFn({ method: "POST" })
@@ -160,4 +161,15 @@ export const getProfilePhoto = createServerFn({ method: "POST" })
     if (error || !signed) return { url: null };
     const url = new URL(signed.signedUrl);
     return { url: `${import.meta.env['VITE_SUPABASE_URL']}${url.pathname}${url.search}` };
+  });
+
+/** Rates a finished computer game once per local game id against the level's fixed rating. */
+export const rateComputerGame = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => Cred.extend({ gameId: z.string().uuid(), level: z.enum(["beginner", "medium", "hard", "master"]), score: z.union([z.literal(0), z.literal(0.5), z.literal(1)]) }).parse(d))
+  .handler(async ({ data }) => {
+    const { a, me } = await auth(data);
+    await enforceAbuseLimit("computer_ratings", requestSubject(me));
+    const { data: row, error } = await a.rpc("rate_chess_computer", { p_player: me, p_event: data.gameId, p_bot: COMPUTER_RATINGS[data.level], p_score: data.score }).maybeSingle();
+    if (error || !row) return null;
+    return { rating: row.rating, delta: row.delta, games: row.games };
   });

@@ -1,4 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { formatRating } from "@/lib/rating";
 import { useEffect, useRef, useState } from "react";
 import { Camera, User, Globe, ChevronRight, Vibrate, Bell, BellRing, Gamepad2, ShieldCheck, Trash2, Check, BookOpen } from "lucide-react";
 import { toast } from "sonner";
@@ -121,7 +122,7 @@ function SettingsPage() {
           <PlayerAvatar avatar={avatar} /><span className="absolute -bottom-1 -right-1 rounded-full bg-primary p-1 text-primary-foreground"><Camera className="size-3" /></span>
         </Button>
         <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void photo(f); }} />
-        <div className="min-w-0 flex-1"><p className="break-words text-sm font-semibold">{me ? displayName(me) : "…"}</p><div className="mt-2 flex gap-2">
+        <div className="min-w-0 flex-1"><p className="break-words text-sm font-semibold">{me ? displayName(me) : "…"}</p>{me && <p className="text-xs text-muted-foreground">{t("rating")}: {formatRating(me.rating, me.rated_games)}</p>}<div className="mt-2 flex gap-2">
           <Button variant="secondary" size="sm" disabled={!me || busy} onClick={() => input.current?.click()}><Camera />{t("changePhoto")}</Button>
           {avatar.startsWith("photo:") && <Button variant="ghost" size="icon" className="text-destructive" disabled={busy} aria-label={t("removePhoto")} onClick={() => photo(null)}><Trash2 /></Button>}
         </div></div>

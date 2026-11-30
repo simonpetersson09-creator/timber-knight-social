@@ -18,7 +18,7 @@ export async function sha256(s: string) {
 }
 export async function db() { return (await import("@/integrations/supabase/client.server")).supabaseAdmin; }
 export type DB = Awaited<ReturnType<typeof db>>;
-export const PLAYER_COLS = "id, player_number, name, avatar, country, friend_code, last_seen";
+export const PLAYER_COLS = "id, player_number, name, avatar, country, friend_code, last_seen, rating, rated_games";
 
 /** A non-reversible request subject; raw IP addresses are never persisted. */
 export function requestSubject(identity = ""): string {

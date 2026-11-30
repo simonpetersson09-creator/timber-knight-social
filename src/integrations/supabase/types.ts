@@ -105,6 +105,35 @@ export type Database = {
           },
         ]
       }
+      computer_ratings: {
+        Row: {
+          created_at: string
+          delta: number
+          event_id: string
+          player: string
+        }
+        Insert: {
+          created_at?: string
+          delta: number
+          event_id: string
+          player: string
+        }
+        Update: {
+          created_at?: string
+          delta?: number
+          event_id?: string
+          player?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "computer_ratings_player_fkey"
+            columns: ["player"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       friendships: {
         Row: {
           addressee: string
@@ -309,6 +338,8 @@ export type Database = {
           finished_at: string
           game_id: string | null
           id: string
+          rating_delta_b: number | null
+          rating_delta_w: number | null
           result: string
           white: string
         }
@@ -318,6 +349,8 @@ export type Database = {
           finished_at?: string
           game_id?: string | null
           id?: string
+          rating_delta_b?: number | null
+          rating_delta_w?: number | null
           result: string
           white: string
         }
@@ -327,6 +360,8 @@ export type Database = {
           finished_at?: string
           game_id?: string | null
           id?: string
+          rating_delta_b?: number | null
+          rating_delta_w?: number | null
           result?: string
           white?: string
         }
@@ -376,6 +411,9 @@ export type Database = {
           player_number: number
           push_platform: string | null
           push_token: string | null
+          rated_games: number
+          rating: number
+          rating_rd: number
           secret_hash: string
           tz: string | null
         }
@@ -400,6 +438,9 @@ export type Database = {
           player_number?: never
           push_platform?: string | null
           push_token?: string | null
+          rated_games?: number
+          rating?: number
+          rating_rd?: number
           secret_hash: string
           tz?: string | null
         }
@@ -424,6 +465,9 @@ export type Database = {
           player_number?: never
           push_platform?: string | null
           push_token?: string | null
+          rated_games?: number
+          rating?: number
+          rating_rd?: number
           secret_hash?: string
           tz?: string | null
         }
@@ -495,6 +539,16 @@ export type Database = {
           p_window_seconds: number
         }
         Returns: boolean
+      }
+      chess_glicko: {
+        Args: {
+          p_or: number
+          p_ord: number
+          p_r: number
+          p_rd: number
+          p_s: number
+        }
+        Returns: Record<string, unknown>
       }
       claim_chess_job: {
         Args: { p_job: string; p_lease_seconds: number; p_owner: string }
@@ -574,6 +628,19 @@ export type Database = {
         Returns: {
           id: string
           status: string
+        }[]
+      }
+      rate_chess_computer: {
+        Args: {
+          p_bot: number
+          p_event: string
+          p_player: string
+          p_score: number
+        }
+        Returns: {
+          delta: number
+          games: number
+          rating: number
         }[]
       }
       release_chess_job: {

@@ -12,6 +12,7 @@ export const ABUSE_QUOTAS = {
   quick_matches: { limit: 30, windowSeconds: 600, blockSeconds: 600 },
   friend_requests: { limit: 20, windowSeconds: 3_600, blockSeconds: 3_600 },
   photo_uploads: { limit: 20, windowSeconds: 3_600, blockSeconds: 3_600 },
+  computer_ratings: { limit: 40, windowSeconds: 3_600, blockSeconds: 3_600 },
 } as const;
 
 export type AbuseAction = keyof typeof ABUSE_QUOTAS;
