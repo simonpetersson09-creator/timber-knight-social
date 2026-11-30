@@ -493,7 +493,7 @@ function Play() {
           <h2 className="brand-wordmark text-3xl">{title}</h2>
           <p className="text-muted-foreground">{resultText()}</p>
           <ResultShareButton title="Mr B Chess" text={`${title} – ${resultText()}${vsAi ? ` · ${t(saved.level)}` : ""}`} />
-          <button onClick={() => setShowEnd(false)} className="action-btn action-ghost"><Eye className="size-4" />{t("close")}</button>
+          <button onClick={() => setShowEnd(false)} className="action-btn action-ghost"><Eye className="size-4" />{t("viewBoard")}</button>
           <button onClick={() => void playAgain()} disabled={startingNewGame} className="action-btn action-gold">{t("playAgain")}</button>
           <button onClick={() => void goHomeAfterMatch()} disabled={startingNewGame} className="action-btn action-ghost">{t("home")}</button>
         </div>

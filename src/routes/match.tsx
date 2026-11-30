@@ -597,7 +597,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
           <h2 className="brand-wordmark text-3xl">{title}</h2>
           <p className="text-muted-foreground">{reasonText}</p>
           <ResultShareButton title="Mr B Chess" text={`${title} – ${reasonText} · ${opp ? displayName(opp) : t("playOnline")}`} />
-          <button className="action-btn action-ghost" onClick={() => setShowResult(false)}><Eye className="size-4" />{t("close")}</button>
+          <button className="action-btn action-ghost" onClick={() => setShowResult(false)}><Eye className="size-4" />{t("viewBoard")}</button>
           <button className="action-btn action-gold" disabled={leavingHome} onClick={() => void goHome()}>{t("home")}</button>
         </div>
       </Modal>
