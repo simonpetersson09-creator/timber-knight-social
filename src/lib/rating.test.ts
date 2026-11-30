@@ -15,7 +15,7 @@ describe("rating", () => {
   it("new players move fast, established players slowly", () => {
     const fresh = glicko(1500, 350, 1500, 350, 1).r - 1500;
     const settled = glicko(1500, 60, 1500, 60, 1).r - 1500;
-    expect(fresh).toBeGreaterThan(100);
+    expect(fresh).toBeGreaterThan(50);
     expect(settled).toBeLessThan(15);
   });
   it("uncertainty shrinks after each game", () => {
@@ -31,4 +31,9 @@ describe("rating", () => {
     expect(formatDelta(-7)).toBe("−7");
     expect(formatDelta(0)).toBe("±0");
   });
+});
+
+it("rating changes at most 100 per game", () => {
+  expect(glicko(1500, 350, 800, 50, 0).r).toBeCloseTo(1400);
+  expect(glicko(1500, 350, 2500, 50, 1).r).toBeCloseTo(1600);
 });

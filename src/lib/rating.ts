@@ -6,12 +6,14 @@ export const PROVISIONAL_GAMES = 10;
 /** Fixed opponent ratings for the computer levels (calibrated Stockfish settings). */
 export const COMPUTER_RATINGS: Record<Level, number> = { beginner: 800, medium: 1400, hard: 1900, master: 2500 } as Record<Level, number>;
 
+export const MAX_RATING_CHANGE = 100;
+
 export function glicko(r: number, rd: number, oppR: number, oppRd: number, score: number) {
   const q = Math.log(10) / 400;
   const g = 1 / Math.sqrt(1 + (3 * q * q * oppRd * oppRd) / (Math.PI * Math.PI));
   const e = 1 / (1 + 10 ** ((-g * (r - oppR)) / 400));
   const denom = 1 / (rd * rd) + q * q * g * g * e * (1 - e);
-  return { r: Math.max(100, r + (q / denom) * g * (score - e)), rd: Math.max(60, Math.sqrt(1 / denom)) };
+  return { r: Math.max(100, r + Math.max(-MAX_RATING_CHANGE, Math.min(MAX_RATING_CHANGE, (q / denom) * g * (score - e)))), rd: Math.max(60, Math.sqrt(1 / denom)) };
 }
 
 export function formatRating(rating: number | null | undefined, games: number | null | undefined): string {

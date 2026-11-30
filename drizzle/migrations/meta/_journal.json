@@ -120,6 +120,13 @@
       "when": 1796070165661,
       "tag": "0016_player_rating",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796071189768,
+      "tag": "0017_cap_rating_change",
+      "breakpoints": true
     }
   ]
 }
