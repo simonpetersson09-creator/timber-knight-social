@@ -112,7 +112,7 @@ export function stockfishMove(position: string | Chess, level: Level): Promise<s
         for (const [key, value] of Object.entries(cfg.options)) w.postMessage(`setoption name ${key} value ${value}`);
         w.postMessage("ucinewgame");
         w.postMessage(command);
-        w.postMessage(cfg.depth ? `go depth ${cfg.depth}` : `go movetime ${cfg.movetime}`);
+        w.postMessage(cfg.depth ? `go depth ${cfg.depth} movetime ${cfg.movetime}` : `go movetime ${cfg.movetime}`);
       } catch { fail(); }
     });
   }).catch(() => null);
