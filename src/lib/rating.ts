@@ -17,8 +17,8 @@ export function glicko(r: number, rd: number, oppR: number, oppRd: number, score
 }
 
 export function formatRating(rating: number | null | undefined, games: number | null | undefined): string {
-  const r = Math.round(rating ?? START_RATING);
-  return (games ?? 0) < PROVISIONAL_GAMES ? `${r}?` : `${r}`;
+  void games;
+  return `${Math.round(rating ?? START_RATING)}`;
 }
 
 export const formatDelta = (d: number) => (d > 0 ? `+${d}` : d < 0 ? `−${-d}` : "±0");

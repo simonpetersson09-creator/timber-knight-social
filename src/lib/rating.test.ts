@@ -2,10 +2,9 @@ import { describe, expect, it } from "vitest";
 import { COMPUTER_RATINGS, formatDelta, formatRating, glicko } from "./rating";
 
 describe("rating", () => {
-  it("new players start at 1500 and are provisional for 10 games", () => {
-    expect(formatRating(undefined, 0)).toBe("1500?");
-    expect(formatRating(1612.4, 9)).toBe("1612?");
-    expect(formatRating(1612.4, 10)).toBe("1612");
+  it("new players start at 1500 and rating shows without question mark", () => {
+    expect(formatRating(undefined, 0)).toBe("1500");
+    expect(formatRating(1612.4, 1)).toBe("1612");
   });
   it("a win raises and a loss lowers the rating", () => {
     expect(glicko(1500, 350, 1500, 350, 1).r).toBeGreaterThan(1500);
