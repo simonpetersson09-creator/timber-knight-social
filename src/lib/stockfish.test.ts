@@ -9,18 +9,17 @@ describe("computer levels", () => {
     expect(SF_CFG.master?.depth).toBe(20);
   });
   it("each level is stronger than the one below", () => {
-    const skill = (l: "medium" | "hard" | "master") => Number(SF_CFG[l]?.options["Skill Level"]);
-    expect(skill("medium")).toBeLessThan(skill("hard"));
-    expect(skill("hard")).toBeLessThan(skill("master"));
+    const elo = (l: "medium" | "hard") => Number(SF_CFG[l]?.options["UCI_Elo"]);
+    expect(elo("medium")).toBeLessThan(elo("hard"));
+    expect(SF_CFG.hard?.options["UCI_LimitStrength"]).toBe("true");
   });
   it("Nybörjare looks one reply ahead and makes fewer random moves", () => {
     expect(LOCAL_LEVEL_CFG.beginner.depth).toBe(2);
     expect(LOCAL_LEVEL_CFG.beginner.random).toBe(0.25);
   });
-  it("Medel and Svår use safer settings without reaching Proffs strength", () => {
-    expect(SF_CFG.medium?.options["Skill Level"]).toBe(7);
-    expect(SF_CFG.hard?.options["Skill Level"]).toBe(12);
-    expect(SF_CFG.master?.options["Skill Level"]).toBe(20);
+  it("Medel plays around 1400 and Svår around 1900 rating", () => {
+    expect(SF_CFG.medium?.options).toMatchObject({ UCI_LimitStrength: "true", UCI_Elo: 1400 });
+    expect(SF_CFG.hard?.options).toMatchObject({ UCI_LimitStrength: "true", UCI_Elo: 1900 });
   });
   it("terminates a timed-out search and reboots cleanly for the next move", async () => {
     vi.useFakeTimers();
