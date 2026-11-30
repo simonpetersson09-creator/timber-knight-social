@@ -127,6 +127,13 @@
       "when": 1796071189768,
       "tag": "0017_cap_rating_change",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796072267857,
+      "tag": "0018_leaderboard_computer_games",
+      "breakpoints": true
     }
   ]
 }

@@ -111,18 +111,21 @@ export type Database = {
           delta: number
           event_id: string
           player: string
+          score: number | null
         }
         Insert: {
           created_at?: string
           delta: number
           event_id: string
           player: string
+          score?: number | null
         }
         Update: {
           created_at?: string
           delta?: number
           event_id?: string
           player?: string
+          score?: number | null
         }
         Relationships: [
           {
