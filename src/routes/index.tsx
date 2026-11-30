@@ -1,7 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
-import { Globe, Settings, Users, UserPlus, Cpu, Infinity as InfinityIcon, Trophy, ChevronDown, Gamepad2, Percent, Handshake, Flame, Play, Send, Clock, Loader2 } from "lucide-react";
+import { Globe, Settings, Users, UserPlus, Cpu, Infinity as InfinityIcon, Trophy, ChevronDown, Gamepad2, Percent, Handshake, Flame, Play, Send, Clock, Loader2, Crown } from "lucide-react";
+import { formatRating } from "@/lib/rating";
 import { toast } from "sonner";
 import { getCred } from "@/lib/identity";
 import { useMe } from "@/hooks/use-me";
@@ -204,6 +205,7 @@ function Home() {
               <span className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">{t("stats")}</span>
               <ChevronDown className={`size-3 text-muted-foreground transition-transform ${more ? "rotate-180" : ""}`} />
             </Button>
+            {me && <Tile icon={Crown} n={formatRating(me.rating, me.rated_games)} l={t("rating")} />}
             <div className="grid grid-cols-3 gap-2">
               <Tile icon={Gamepad2} n={stats.played} l={t("played")} />
               <Tile icon={Trophy} n={stats.wins} l={t("wins")} />

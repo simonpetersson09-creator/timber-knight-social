@@ -87,7 +87,7 @@ function Play() {
   };
   const [now, setNow] = useState(() => Date.now());
   const [showEnd, setShowEnd] = useState(false);
-  const [ratingDelta, setRatingDelta] = useState<number | null>(null);
+  const [ratingResult, setRatingResult] = useState<{ rating: number; delta: number; games: number } | null>(null);
   const [reviewPly, setReviewPly] = useState<number | null>(null);
   const [startingNewGame, setStartingNewGame] = useState(false);
   const startingNewGameRef = useRef(false);
@@ -162,11 +162,11 @@ function Play() {
     setShowEnd(false);
     setReviewPly(null);
     const outcome = res.winner === null ? "draw" : res.winner === s.human ? "win" : "loss";
-    setRatingDelta(null);
+    setRatingResult(null);
     if (s.mode === "ai") {
       // Server rates each local game id once, so a recovered finish never double-counts.
       void rateComputerGame({ data: { ...getCred(), gameId: s.id, level: s.level, score: outcome === "win" ? 1 : outcome === "draw" ? 0.5 : 0 } })
-        .then((r) => { if (r && finishedGame.current === s.id) { setRatingDelta(r.delta); reloadMe.current(true); } }).catch(() => {});
+        .then((r) => { if (r && finishedGame.current === s.id) { setRatingResult(r); reloadMe.current(true); } }).catch(() => {});
     }
     // Keep an explicit ending too: an agreed draw cannot be inferred from the final PGN.
     const completed: SavedGame = { ...s, completion: { winner: res.winner, reason: res.reason } };
@@ -505,7 +505,7 @@ function Play() {
           <Piece color={result?.winner ?? "w"} type="k" className="mx-auto size-20" />
           <h2 className="brand-wordmark text-3xl">{title}</h2>
           <p className="text-muted-foreground">{resultText()}</p>
-          {vsAi && ratingDelta !== null && <p className="font-semibold">{t("rating")} {formatRating((me?.rating ?? 0), me?.rated_games)} <span className={ratingDelta >= 0 ? "text-primary" : "text-destructive"}>({formatDelta(ratingDelta)})</span></p>}
+          {vsAi && ratingResult && <p className="font-semibold tabular-nums">{t("rating")}: {Math.round(ratingResult.rating) - ratingResult.delta} <span className={ratingResult.delta >= 0 ? "text-primary" : "text-destructive"}>{formatDelta(ratingResult.delta)}</span> → {formatRating(ratingResult.rating, ratingResult.games)}</p>}
           <ResultShareButton title="Mr B Chess" text={`${title} – ${resultText()}${vsAi ? ` · ${t(saved.level)}` : ""}`} />
           <button onClick={() => setShowEnd(false)} className="action-btn action-ghost"><Eye className="size-4" />{t("viewBoard")}</button>
           <button onClick={() => void playAgain()} disabled={startingNewGame} className="action-btn action-gold">{t("playAgain")}</button>

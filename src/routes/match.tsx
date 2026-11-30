@@ -20,7 +20,7 @@ import { Piece } from "@/components/Piece";
 import { Modal } from "@/components/Modal";
 import { PromotionPicker } from "@/components/PromotionPicker";
 import { useI18n, type Key } from "@/lib/i18n";
-import { getCred } from "@/lib/identity";
+import { getCred, loadMe } from "@/lib/identity";
 import { abandonQuickMatch, cancelGame, createLobby, inviteFriend, joinGame, gameAction, getOnlineGame, makeMove, quickMatch, sendChat } from "@/lib/online.functions";
 import { displayName, flagOf } from "@/lib/profile";
 import { createOnlineReadGuard, onlineGameCountsForStats, QUICK_WAIT_MS, startSequentialPolling } from "@/lib/online-rules";
@@ -329,6 +329,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
     endHandled.current = true;
     const won = g.result !== "d" && g.result === myColor;
     recordResult(g.id, g.result === "d" ? "draw" : won ? "win" : "loss", null, onlineGameCountsForStats(g), "online");
+    void loadMe(true).catch(() => {}); // refresh the cached rating shown on home
     reportOnce("play", "online_game_finished", JSON.stringify({ game: g.id, kind: g.kind, result: g.result, reason: g.end_reason }), `online-finished:${g.id}`);
     noteGameFinished(g.id);
     setShowResult(false);
@@ -597,7 +598,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
           <Piece color={g.result === "d" ? "w" : (g.result as "w" | "b")} type="k" className="mx-auto size-20" />
           <h2 className="brand-wordmark text-3xl">{title}</h2>
           <p className="text-muted-foreground">{reasonText}</p>
-          {typeof d?.ratingDelta === "number" && <p className="font-semibold">{t("rating")} {meP ? formatRating(meP.rating, meP.rated_games) : ""} <span className={d.ratingDelta >= 0 ? "text-primary" : "text-destructive"}>({formatDelta(d.ratingDelta)})</span></p>}
+          {typeof d?.ratingDelta === "number" && meP && <p className="font-semibold tabular-nums">{t("rating")}: {Math.round(meP.rating) - d.ratingDelta} <span className={d.ratingDelta >= 0 ? "text-primary" : "text-destructive"}>{formatDelta(d.ratingDelta)}</span> → {formatRating(meP.rating, meP.rated_games)}</p>}
           <ResultShareButton title="Mr B Chess" text={`${title} – ${reasonText} · ${opp ? displayName(opp) : t("playOnline")}`} />
           <button className="action-btn action-ghost" onClick={() => setShowResult(false)}><Eye className="size-4" />{t("viewBoard")}</button>
           <button className="action-btn action-gold" disabled={leavingHome} onClick={() => void goHome()}>{t("home")}</button>
