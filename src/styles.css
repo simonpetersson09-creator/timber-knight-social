@@ -586,6 +586,10 @@ body { overscroll-behavior-y: contain; }
 .move-history-arrow:not(:disabled):hover { background: radial-gradient(ellipse at 50% 0%, var(--board-frame-glint), transparent 70%), linear-gradient(var(--board-frame-tint), var(--board-frame-tint)), url("./assets/wood-dark.jpg") center/cover, var(--wood-frame); }
 /* Board marks: check/checkmate as a soft red glow under the king; last move as muted gold fill. */
 .sq-last::before { background: oklch(0.82 0.11 84 / 34%); box-shadow: none; }
+/* Review markers sit above the piece without hiding it or replacing check glow. */
+.board-grid { --review-move-edge: oklch(0.92 0.14 88); --review-move-contrast: oklch(0.24 0.035 55 / 85%); --review-move-fill: oklch(0.86 0.13 88 / 20%); }
+.sq-review-from::after, .sq-review-to::after { content: ""; position: absolute; inset: 3px; z-index: 4; pointer-events: none; border: 2px dashed var(--review-move-edge); box-shadow: 0 0 0 1px var(--review-move-contrast), inset 0 0 0 1px var(--review-move-contrast); }
+.sq-review-to::after { border-width: 3px; border-style: solid; background: var(--review-move-fill); }
 .sq-check::before { inset: 0; border: 0; border-radius: 0; background: radial-gradient(circle at 50% 58%, oklch(0.6 0.25 27 / 100%) 0%, oklch(0.56 0.24 27 / 70%) 42%, oklch(0.52 0.2 27 / 18%) 85%); box-shadow: none; animation: check-glow 2s ease-in-out infinite; }
 .sq-checkmate::before { inset: 0; z-index: auto; border: 0; border-radius: 0; background: radial-gradient(circle at 50% 58%, oklch(0.56 0.26 27 / 100%) 0%, oklch(0.5 0.24 27 / 85%) 50%, oklch(0.45 0.2 27 / 55%) 100%); box-shadow: none; animation: checkmate-ring-in .45s ease-out both; }
 @keyframes check-glow { 50% { opacity: .85; } }

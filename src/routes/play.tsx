@@ -28,7 +28,6 @@ import { celebrate, feedback } from "@/lib/feedback";
 import { noteGameFinished, setGameplayActive, showPostMatchAd } from "@/lib/ads";
 import { onGameFinished } from "@/lib/rate";
 import { checkpointClock, completeSavedGame, createGame, deleteGame, getGame, rematchConfig, saveGame, type Color, type SavedGame } from "@/lib/storage";
-import { ResultShareButton } from "@/components/ResultShareButton";
 import { submitRating } from "@/lib/pending-ratings";
 import { COMPUTER_RATINGS, formatDelta, formatRating } from "@/lib/rating";
 
@@ -455,7 +454,7 @@ function Play() {
 
       <div className="play-col">
         <div className="player-top"><div className="player-profile-line">{card(top)}{clock(top)}</div><div className="relative"><CapturedPieces game={boardGame} mine={top} />{turnLabel(top)}</div></div>
-        <ChessBoard key={reviewing ? `review-${reviewPly}` : "live"} game={boardGame} orientation={human} showHints={shouldShowMoveHints(saved.mode, saved.level)} disabled={reviewing || aiTurn || !!result || !!promo} lastMove={boardLastMove} onMove={onBoardMove} />
+        <ChessBoard key={reviewing ? `review-${reviewPly}` : "live"} game={boardGame} orientation={human} showHints={shouldShowMoveHints(saved.mode, saved.level)} disabled={reviewing || aiTurn || !!result || !!promo} lastMove={boardLastMove} emphasizeLastMove={reviewing || !!result} onMove={onBoardMove} />
         <div className="player-bottom"><div className="relative"><CapturedPieces game={boardGame} mine={bottom} />{turnLabel(bottom)}</div><div className="player-profile-line">{clock(bottom)}{card(bottom)}</div></div>
         <BoardNotice notice={notice} />
       </div>
@@ -520,7 +519,6 @@ function Play() {
           <h2 className="brand-wordmark text-3xl">{title}</h2>
           <p className="text-muted-foreground">{resultText()}</p>
           {vsAi && ratingResult && <p className="font-semibold tabular-nums">{t("rating")}: {Math.round(ratingResult.rating) - ratingResult.delta} <span className={ratingResult.delta >= 0 ? "text-primary" : "text-destructive"}>{formatDelta(ratingResult.delta)}</span> → {formatRating(ratingResult.rating, ratingResult.games)}</p>}
-          <ResultShareButton title="Mr B Chess" text={`${title} – ${resultText()}${vsAi ? ` · ${t(saved.level)}` : ""}`} />
           <button onClick={() => setShowEnd(false)} className="action-btn action-ghost"><Eye className="size-4" />{t("viewBoard")}</button>
           <button onClick={() => void playAgain()} disabled={startingNewGame} className="action-btn action-gold">{t("playAgain")}</button>
           <button onClick={() => void goHomeAfterMatch()} disabled={startingNewGame} className="action-btn action-ghost">{t("home")}</button>

@@ -30,7 +30,6 @@ import { celebrate, feedback } from "@/lib/feedback";
 import { hideSearchBanner, noteGameFinished, setGameplayActive, showPostMatchAd, showSearchBanner } from "@/lib/ads";
 import { onGameFinished } from "@/lib/rate";
 import { CLOCKS, createGame, recordResult } from "@/lib/storage";
-import { ResultShareButton } from "@/components/ResultShareButton";
 import { report, reportOnce } from "@/lib/report";
 import { shareLink } from "@/lib/share";
 import { appLink } from "@/lib/app-server";
@@ -546,7 +545,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
         <div className="player-top">
           <div className="player-profile-line">{card(oppId, myColor === "w" ? "b" : "w")}{clock(myColor === "w" ? "b" : "w")}</div><div className="relative"><CapturedPieces game={boardGame} mine={myColor === "w" ? "b" : "w"} />{turnLabel(myColor === "w" ? "b" : "w")}</div>
         </div>
-        <ChessBoard key={reviewing ? `review-${reviewPly}` : "live"} game={boardGame} orientation={myColor} showHints={shouldShowMoveHints("online", null)} disabled={reviewing || !myTurn || !!promo} lastMove={lastMoveOf(boardGame)} onMove={onBoardMove} />
+        <ChessBoard key={reviewing ? `review-${reviewPly}` : "live"} game={boardGame} orientation={myColor} showHints={shouldShowMoveHints("online", null)} disabled={reviewing || !myTurn || !!promo} lastMove={lastMoveOf(boardGame)} emphasizeLastMove={reviewing || g.status === "finished"} onMove={onBoardMove} />
         <div className="player-bottom"><div className="relative"><CapturedPieces game={boardGame} mine={myColor} />{turnLabel(myColor)}</div><div className="player-profile-line">{clock(myColor)}{card(me, myColor)}</div></div>
         <BoardNotice notice={notice} />
         {bubble && <div className="chat-bubble" data-mine={bubble.mine}>{bubble.text}</div>}
@@ -615,7 +614,6 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
           <h2 className="brand-wordmark text-3xl">{title}</h2>
           <p className="text-muted-foreground">{reasonText}</p>
           {typeof d?.ratingDelta === "number" && meP && <p className="font-semibold tabular-nums">{t("rating")}: {Math.round(meP.rating) - d.ratingDelta} <span className={d.ratingDelta >= 0 ? "text-primary" : "text-destructive"}>{formatDelta(d.ratingDelta)}</span> → {formatRating(meP.rating, meP.rated_games)}</p>}
-          <ResultShareButton title="Mr B Chess" text={`${title} – ${reasonText} · ${opp ? displayName(opp) : t("playOnline")}`} />
           <button className="action-btn action-ghost" onClick={() => setShowResult(false)}><Eye className="size-4" />{t("viewBoard")}</button>
           <button className="action-btn action-gold" disabled={leavingHome} onClick={() => void goHome()}>{t("home")}</button>
         </div>

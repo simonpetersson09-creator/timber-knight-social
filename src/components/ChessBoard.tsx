@@ -13,11 +13,12 @@ type Props = {
   orientation: "w" | "b";
   disabled?: boolean;
   lastMove?: { from: Square; to: Square } | null;
+  emphasizeLastMove?: boolean;
   showHints?: boolean;
   onMove: (from: Square, to: Square) => void;
 };
 
-export function ChessBoard({ game, orientation, disabled, lastMove, showHints = false, onMove }: Props) {
+export function ChessBoard({ game, orientation, disabled, lastMove, emphasizeLastMove = false, showHints = false, onMove }: Props) {
   const { t } = useI18n();
   const reduceMotion = useReducedMotion();
   const [selected, setSelected] = useState<Square | null>(null);
@@ -158,6 +159,8 @@ export function ChessBoard({ game, orientation, disabled, lastMove, showHints = 
                     light ? "sq-light" : "sq-dark",
                     selected === sq && "sq-selected",
                     lastMove && (lastMove.from === sq || lastMove.to === sq) && "sq-last",
+                    emphasizeLastMove && lastMove?.from === sq && "sq-review-from",
+                    emphasizeLastMove && lastMove?.to === sq && "sq-review-to",
                     checkSquare === sq && (checkmate ? "sq-checkmate" : "sq-check"),
                   ].filter(Boolean).join(" ")}
                 >

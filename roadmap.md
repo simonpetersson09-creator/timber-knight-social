@@ -1,5 +1,9 @@
 # Mr B Chess – roadmap (från genomgång av Yatzy, Ludo, Sudoku, Ord)
 
+## Resultat och draggenomgång
+- [x] Ta bort Dela resultat från dator- och onlinematcher
+- [x] Förtydliga start- och slutruta vid draggenomgång; avslutat provparti, Visa brädet och pilar bakåt/framåt verifierade, 22 tester godkända. Online använder samma markeringar men provades inte separat.
+
 ## Tur och statistik 1 december
 - [x] Visa tydlig turinformation ovanför onlinebrädet från första draget; båda färgerna och turbyte provade i en riktig onlinematch, 320/393/1280 px utan överlapp
 - [x] Byt Topplistor till Statistik på startsidan och statistiksidan på alla språk med befintlig översättning
