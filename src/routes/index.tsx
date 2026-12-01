@@ -162,7 +162,6 @@ function Home() {
         )}
         {games.length > 0 && (
           <div className="flex flex-col gap-2">
-            <p className="field-label text-center">{t("ongoing")}</p>
             {games.map((g) => <GameCard key={g.id} g={g} onDelete={() => remove(g.id)} />)}
           </div>
         )}
