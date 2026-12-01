@@ -61,4 +61,4 @@ use the editor.
 - Leaderboards count online games vs app players plus rated computer games (computer_ratings.score), so solo players can rank too.
 - Leaderboard views re-read on focus, visibility and result changes and retain cached results on read failure, so stale or failed requests never masquerade as empty statistics.
 
-- Online "played" statistics count only real finishes (checkmate/draw); resignations and 48h inactivity timeouts are excluded, matching the user's rule that only completed games show.
+- Online and computer "played" statistics count only real finishes (checkmate/draw); resignations, clock losses and 48h inactivity timeouts are excluded, matching the user's rule that only completed games show.

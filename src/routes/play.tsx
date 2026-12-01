@@ -174,7 +174,7 @@ function Play() {
     saveGame(completed);
     setSaved(completed);
     // Never discard the recoverable final position until its result is durably recorded.
-    completeSavedGame(completed, outcome, res.reason !== "resigned");
+    completeSavedGame(completed, outcome, res.reason !== "resigned" && res.reason !== "timeout");
     if (res.reason === "checkmate") showNotice(t("checkmate"), "checkmate");
     endTimer.current = setTimeout(() => setShowEnd(true), res.reason === "checkmate" ? CHECKMATE_RESULT_DELAY_MS : 0);
     noteGameFinished(s.id);
