@@ -1,5 +1,10 @@
 # Mr B Chess – roadmap (från genomgång av Yatzy, Ludo, Sudoku, Ord)
 
+## Statistik och uppgivna matcher 1 december
+- [x] Ta bort veckans topp 10 från topplistsidan
+- [x] Visa Motståndaren gav upp / Du gav upp i onlinematchens resultatruta, utan ändrade spelregler; översatt på 40 språk och mobilprovat
+- [x] Kontrollera livstidsstatistik, resultatregistrering och uppdatering: 312 tester, dator-/onlineavslut och uppgivande i preview, beständiga totalsiffror och deduplicerad datorrating verifierade; fysisk telefon inte provad
+
 ## MrB Admin Hub-inloggning 24 nov
 - [x] Verifiera `exp.sig` med HMAC-SHA256 och utgångstid på varje adminanrop; vanlig adminnyckel/session och statistikfrågor oförändrade
 - [x] Håll hub-token endast i minnet, skicka den med tabell-, diagram-, testenhets- och testnotisanrop samt behåll den mellan adminsidorna

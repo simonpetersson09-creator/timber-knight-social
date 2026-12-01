@@ -518,7 +518,9 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
   );
   const myDrawOffers = myColor === "w" ? g.draw_offers_w : g.draw_offers_b;
   const reasonText = g.end_reason === "resign" ? t("resignNoStats") : g.end_reason === "timeout" && g.result !== "d" ? t("inactiveLoss") : g.end_reason === "checkmate" ? t("checkmate") : t("draw");
-  const title = g.result === "d" ? t("draw") : g.result === myColor ? t("youWon") : t("youLost");
+  const title = g.end_reason === "resign"
+    ? t("resigned", { side: g.result === myColor ? t("opponent") : t("you") })
+    : g.result === "d" ? t("draw") : g.result === myColor ? t("youWon") : t("youLost");
   const status = g.status === "finished" ? title : game.inCheck() ? t("check") : myTurn ? t("yourTurn") : t("opponentTurn");
   const boardGame = gameAtPly(game, reviewPly);
   const reviewing = reviewPly !== null;

@@ -17,6 +17,19 @@ describe("online rules", () => {
     const s = statsFor("a", [m("a", "b", "w"), m("a", "b", "b", false), m("b", "a", "b"), m("a", "c", "d")]);
     expect(s).toEqual({ played: 3, wins: 2, losses: 0, draws: 1, winRate: 67, streak: 2 });
   });
+  it("online statistics include the full lifetime history, not only this year or month", () => {
+    const rows = [
+      { ...m("a", "b", "w"), finished_at: "2026-12-01T08:00:00Z" },
+      { ...m("b", "a", "w"), finished_at: "2025-01-01T08:00:00Z" },
+      { ...m("a", "b", "d"), finished_at: "2024-01-01T08:00:00Z" },
+    ];
+    expect(statsFor("a", rows)).toEqual({ played: 3, wins: 1, losses: 1, draws: 1, winRate: 33, streak: 1 });
+  });
+  it("counts more than 1000 results and ignores other players' games", () => {
+    const rows = Array.from({ length: 1001 }, () => m("b", "a", "b"));
+    rows.push(m("b", "c", "w"));
+    expect(statsFor("a", rows)).toEqual({ played: 1001, wins: 1001, losses: 0, draws: 0, winRate: 100, streak: 1001 });
+  });
   it("inactive player is reminded after 24 h and loses after 48 h", () => {
     expect(moveDeadline(0, 23 * HOUR)).toBe("ok");
     expect(moveDeadline(0, 24 * HOUR)).toBe("remind");
