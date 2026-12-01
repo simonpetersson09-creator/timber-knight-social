@@ -1,5 +1,10 @@
 # Mr B Chess – roadmap (från genomgång av Yatzy, Ludo, Sudoku, Ord)
 
+## Nivåjustering efter granskning 1 december
+- [x] Nybörjare undviker enkla pjäsförluster även vid slumpdrag, utan ändrat sökdjup eller slumpandel
+- [x] Svår och Proffs använder varsin lokal reservnivå; Stockfish-inställningar och ratingvärden behålls
+- [x] 40 upprepade provdrag utan de två tidigare pjäsförlusterna; Nybörjare samt Svår/Proffs med blockerad Stockfish verifierade i spelvyn utan sidfel; fysisk telefon och verklig ratingkalibrering ej verifierade
+
 ## Fullständig felsökning 1 december
 - [x] 357 tester godkända; dator-/onlineflöden, lagring, rating, statistik och serverbehörigheter granskade
 - [x] Samtliga sidor provade; sju huvudsidor på sex språk vid 320/394/834/1194 px, riktigt onlineparti till matt och offline-Medel med återupptagning/ratingåterförsök verifierade utan sidfel

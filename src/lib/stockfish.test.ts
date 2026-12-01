@@ -28,6 +28,53 @@ describe("computer levels", () => {
       expect(game.isCheckmate()).toBe(true);
     } finally { random.mockRestore(); }
   });
+  it("Nybörjare avoids donating its knight for the e5 pawn, including random moves", () => {
+    const random = vi.spyOn(Math, "random");
+    try {
+      const game = new Chess();
+      game.loadPgn("1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5");
+      for (const sample of [0, 0.05, 0.5, 0.99]) {
+        random.mockReturnValue(sample);
+        const move = bestMove(game.fen(), "beginner");
+        expect(move).not.toBeNull();
+        expect(move?.san).not.toBe("Nxe5");
+      }
+    } finally { random.mockRestore(); }
+  });
+  it("Nybörjare avoids donating its bishop for the a6 pawn", () => {
+    const random = vi.spyOn(Math, "random").mockReturnValue(0.5);
+    try {
+      const game = new Chess();
+      game.loadPgn("1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6");
+      const move = bestMove(game.fen(), "beginner");
+      expect(move).not.toBeNull();
+      expect(move?.san).not.toBe("Bxa6");
+    } finally { random.mockRestore(); }
+  });
+  it("Nybörjare still accepts a safe queen capture", () => {
+    const game = new Chess("6k1/5ppp/8/8/8/4q3/4RPPP/6K1 w - - 0 1");
+    const move = bestMove(game.fen(), "beginner");
+    expect(move?.captured).toBe("q");
+  });
+  it("Nybörjare keeps the safety filter when search runs out of time", () => {
+    const game = new Chess();
+    game.loadPgn("1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5");
+    const now = vi.spyOn(Date, "now").mockReturnValueOnce(0).mockReturnValue(10000);
+    const random = vi.spyOn(Math, "random").mockReturnValue(0.5);
+    try {
+      const move = bestMove(game.fen(), "beginner");
+      expect(move).not.toBeNull();
+      expect(move?.san).not.toBe("Nxe5");
+      if (!move) throw new Error("Expected a safe legal move after timeout");
+      expect(() => game.move(move)).not.toThrow();
+    } finally { now.mockRestore(); random.mockRestore(); }
+  });
+  it("Svår and Proffs have distinct local reserve search levels", () => {
+    expect(LOCAL_LEVEL_CFG.hard.depth).toBe(3);
+    expect(LOCAL_LEVEL_CFG.master.depth).toBe(5);
+    expect(LOCAL_LEVEL_CFG.hard.ms).toBe(2500);
+    expect(LOCAL_LEVEL_CFG.master.ms).toBe(5000);
+  });
   it("Medel gets 900 ms to search without changing its 1400 rating target", () => {
     expect(SF_CFG.medium?.movetime).toBe(900);
     expect(SF_CFG.medium?.options["UCI_Elo"]).toBe(1400);

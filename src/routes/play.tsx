@@ -244,7 +244,7 @@ function Play() {
       const uci = await stockfishMove(position, saved.level);
       if (cancelled) return;
       if (uci) mv = { from: uci.slice(0, 2), to: uci.slice(2, 4), ...(uci[4] ? { promotion: uci[4] } : {}) };
-      else { const m = bestMove(fen, saved.level === "beginner" ? "beginner" : saved.level === "medium" ? "medium" : "expert"); if (m) mv = { from: m.from, to: m.to, ...(m.promotion ? { promotion: m.promotion } : {}) }; }
+      else { const m = bestMove(fen, saved.level); if (m) mv = { from: m.from, to: m.to, ...(m.promotion ? { promotion: m.promotion } : {}) }; }
       // Keep a natural minimum thinking pause even when the engine answers instantly.
       const wait = Math.max(0, AI_MOVE_DELAY_MS - (Date.now() - started));
       moveTimer = setTimeout(() => {
