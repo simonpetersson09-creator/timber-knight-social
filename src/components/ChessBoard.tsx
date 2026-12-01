@@ -202,7 +202,7 @@ export function ChessBoard({ game, orientation, disabled, lastMove, emphasizeLas
           <svg className="review-arrow" viewBox="0 0 100 100" aria-hidden="true" data-review-from={lastMove.from} data-review-to={lastMove.to}>
             <path className="review-arrow-outline" d={`${arrow.path} ${arrow.head}`} />
             <path className="review-arrow-line" d={`${arrow.path} ${arrow.head}`} />
-            <circle className="review-arrow-origin" cx={arrow.start.x} cy={arrow.start.y} r="1.65" />
+            <circle className="review-arrow-origin" cx={arrow.start.x} cy={arrow.start.y} r=".8" />
           </svg>
         )}
         <div ref={layerRef} className="capture-layer" aria-hidden="true">
