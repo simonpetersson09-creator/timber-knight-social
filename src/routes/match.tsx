@@ -535,7 +535,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
   return (
     <main className="play-layout online-play-layout">
       <header className="flex w-full max-w-[560px] items-center justify-between">
-        <button className="action-ghost flex size-11 items-center justify-center rounded-full" aria-label={t("home")} disabled={leavingHome} onClick={() => void goHome()}><ArrowLeft className="size-5" /></button>
+        <button className="play-back" aria-label={t("home")} disabled={leavingHome} onClick={() => void goHome()}><ArrowLeft className="size-5" /></button>
         <span className="brand-wordmark text-2xl">Mr B Chess</span>
         <button className="action-ghost flex size-11 items-center justify-center rounded-full" aria-label={t("quickChat")} disabled={g.status !== "active" || actionPending} onClick={() => setAsk("chat")}><MessageCircle className="size-5" /></button>
       </header>
