@@ -245,6 +245,8 @@ h1, h2, h3, h4 { font-family: "Space Grotesk", system-ui, sans-serif; }
 .piece-slot:is([data-piece-type="k"], [data-piece-type="q"]) .piece-img { transform: scale(.95); }
 .piece-slot[data-draggable="true"] { pointer-events: auto; cursor: grab; touch-action: none; }
 .piece-slot[data-dragging="true"] { cursor: grabbing; }
+.piece-slot[data-lifted="true"] .piece-img { filter: drop-shadow(0 6px 4px color-mix(in oklab, var(--background) 55%, transparent)); }
+.piece-slot[data-lifted="true"]::before { opacity: .55; }
 .piece-slot[data-dragging="true"]::before { opacity: .25; }
 .piece-slot[data-dragging="true"] .piece-img { filter: drop-shadow(0 8px 5px color-mix(in oklab, var(--background) 72%, transparent)); }
 

@@ -92,8 +92,22 @@ export function ChessBoard({ game, orientation, disabled, lastMove, emphasizeLas
     setGhosts((g) => [...g, { key, piece: victim, dx, dy, scale }]);
   }, [game.fen()]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Select own pieces on finger-down so the highlight and haptic feel instant; the following click must not toggle it off.
+  const pressSelected = useRef<Square | null>(null);
+  function press(sq: Square) {
+    if (disabled) return;
+    const piece = game.get(sq);
+    if (piece && piece.color === game.turn() && sq !== selected) {
+      feedback("select");
+      setSelected(sq);
+      pressSelected.current = sq;
+    }
+  }
+
   function tap(sq: Square) {
     if (disabled || suppressClick.current) return;
+    if (pressSelected.current === sq) { pressSelected.current = null; return; }
+    pressSelected.current = null;
     const piece = game.get(sq);
     if (selected && targets.has(sq)) {
       onMove(selected, sq);
@@ -144,6 +158,7 @@ export function ChessBoard({ game, orientation, disabled, lastMove, emphasizeLas
               return (
                 <button
                   key={sq}
+                  onPointerDown={(event) => { if (event.button === 0) press(sq); }}
                   onClick={() => tap(sq)}
                   onFocus={() => setFocused(sq)}
                   onKeyDown={(event) => {
@@ -174,8 +189,8 @@ export function ChessBoard({ game, orientation, disabled, lastMove, emphasizeLas
                       key={id}
                       layoutId={`chess-${id}`}
                       initial={false}
-                      animate={{ scale: selected === sq ? 1.06 : 1 }}
-                      transition={reduceMotion ? { duration: 0 } : { type: "spring", stiffness: 90, damping: 20, mass: 1.1 }}
+                      animate={{ scale: selected === sq ? 1.08 : 1, y: selected === sq && !dragging ? "-4%" : "0%" }}
+                      transition={reduceMotion ? { duration: 0 } : { duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
                       drag={!disabled && p.color === game.turn()}
                       dragConstraints={gridRef}
                       dragElastic={0.04}
@@ -190,6 +205,7 @@ export function ChessBoard({ game, orientation, disabled, lastMove, emphasizeLas
                       data-piece-type={p.type}
                       data-draggable={!disabled && p.color === game.turn()}
                       data-dragging={dragging === sq}
+                      data-lifted={selected === sq}
                       aria-hidden="true"
                     >
                       <Piece color={p.color} type={p.type} />
