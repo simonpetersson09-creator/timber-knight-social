@@ -1,5 +1,10 @@
 # Mr B Chess – roadmap (från genomgång av Yatzy, Ludo, Sudoku, Ord)
 
+## Tur och statistik 1 december
+- [x] Visa tydlig turinformation ovanför onlinebrädet från första draget; båda färgerna och turbyte provade i en riktig onlinematch, 320/393/1280 px utan överlapp
+- [x] Byt Topplistor till Statistik på startsidan och statistiksidan på alla språk med befintlig översättning
+- [x] Säkerställ att Spelade matcher endast räknar färdigspelade resultat, även för äldre lagrade totalsiffror; 82 tester och onlineparti från 0 till 1 efter schackmatt verifierade
+
 ## Statistik och uppgivna matcher 1 december
 - [x] Ta bort veckans topp 10 från topplistsidan
 - [x] Visa Motståndaren gav upp / Du gav upp i onlinematchens resultatruta, utan ändrade spelregler; översatt på 40 språk och mobilprovat

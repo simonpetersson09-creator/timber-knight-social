@@ -24,6 +24,15 @@ describe("local statistics", () => {
     recordResult("2", "loss", "beginner", false);
     expect(getStats()).toMatchObject({ played: 1, wins: 1, losses: 0, streak: 1 });
   });
+  it("played totals count only finished results, including when older stored totals are inflated", () => {
+    const result = { played: 12, wins: 2, losses: 1, draws: 1 };
+    localStorage.setItem("mrbchess.stats.v1", JSON.stringify({ ...result, byLevel: { beginner: result }, byMode: { ai: result } }));
+    expect(getStats().played).toBe(4);
+    expect(getStats().byLevel.beginner?.played).toBe(4);
+    expect(getStats().byMode.ai?.played).toBe(4);
+    recordResult("next-finished", "draw", "beginner");
+    expect(getStats().played).toBe(5);
+  });
   it("counts wins losses draws and consecutive wins exactly once", () => {
     recordResult("1", "loss", "beginner"); recordResult("2", "draw", "medium");
     recordResult("3", "win", "hard"); recordResult("4", "win", "hard"); recordResult("4", "win", "hard");

@@ -443,6 +443,12 @@ h1, h2, h3, h4 { font-family: "Space Grotesk", system-ui, sans-serif; }
 }
 
 /* Profile & friends */
+.online-play-layout { height: auto; min-height: 100dvh; gap: 16px; }
+.online-play-layout .play-col { position: relative; top: auto; left: auto; transform: none; display: flex; flex-direction: column; gap: 10px; width: min(100%, 560px, max(280px, calc(100dvh - 390px))); max-width: 100%; }
+.online-play-layout .player-top, .online-play-layout .player-bottom { position: static; }
+.online-play-layout .play-side { margin-top: 0; flex-shrink: 0; }
+@media (max-height: 620px) { .online-play-layout .play-col { width: min(100%, 400px); } }
+
 .text-field { width: 100%; border-radius: 0.9rem; border: 1px solid var(--border); background: color-mix(in oklab, var(--background) 70%, transparent); padding: 0.7rem 0.9rem; font-weight: 600; color: var(--foreground); outline: none; }
 .text-field:focus { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 25%, transparent); }
 .profile-avatar { display: grid; place-items: center; width: 88px; height: 88px; border-radius: 9999px; font-size: 48px; background: var(--gradient-gold); box-shadow: var(--shadow-gold); color: var(--primary-foreground); }

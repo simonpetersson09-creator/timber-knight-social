@@ -189,7 +189,7 @@ function Home() {
             <Users /> {t("playOnline")}
           </Button>
           <Button className="action-btn action-blue" onClick={() => void navigate({ to: "/leaderboard" })}>
-            <Trophy /> {t("leaderboards")}
+            <Trophy /> {t("stats")}
           </Button>
         </motion.div>
 

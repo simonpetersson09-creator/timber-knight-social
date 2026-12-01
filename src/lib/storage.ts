@@ -113,7 +113,7 @@ export function turnOf(pgn: string): Color {
 
 function resultStats(value: unknown): ResultStats {
   const v = object(value), wins = count(v["wins"]), losses = count(v["losses"]), draws = count(v["draws"]);
-  return { wins, losses, draws, played: Math.max(count(v["played"]), wins + losses + draws) };
+  return { wins, losses, draws, played: wins + losses + draws };
 }
 export function getStats(): Stats {
   const v = object(read<unknown>(S, {}));

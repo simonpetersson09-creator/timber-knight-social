@@ -527,14 +527,20 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
   void meP;
 
   return (
-    <main className="play-layout">
+    <main className="play-layout online-play-layout">
       <header className="flex w-full max-w-[560px] items-center justify-between">
         <button className="action-ghost flex size-11 items-center justify-center rounded-full" aria-label={t("home")} disabled={leavingHome} onClick={() => void goHome()}><ArrowLeft className="size-5" /></button>
         <span className="brand-wordmark text-2xl">Mr B Chess</span>
         <button className="action-ghost flex size-11 items-center justify-center rounded-full" aria-label={t("quickChat")} disabled={g.status !== "active" || actionPending} onClick={() => setAsk("chat")}><MessageCircle className="size-5" /></button>
       </header>
       <div className="play-col relative">
-        <div className="player-top"><div className="player-profile-line">{card(oppId, myColor === "w" ? "b" : "w")}{clock(myColor === "w" ? "b" : "w")}</div><CapturedPieces game={boardGame} mine={myColor === "w" ? "b" : "w"} /></div>
+        <div className="player-top">
+          {g.status === "active" && <div role="status" aria-live="polite" className={`flex min-h-7 items-center justify-center gap-2 text-center text-base font-bold ${myTurn ? "text-primary" : "text-foreground"}`}>
+            <span aria-hidden="true">{myTurn ? "↓" : "↑"}</span>
+            {myTurn ? t("yourTurn") : t("opponentTurn")}
+          </div>}
+          <div className="player-profile-line">{card(oppId, myColor === "w" ? "b" : "w")}{clock(myColor === "w" ? "b" : "w")}</div><CapturedPieces game={boardGame} mine={myColor === "w" ? "b" : "w"} />
+        </div>
         <ChessBoard key={reviewing ? `review-${reviewPly}` : "live"} game={boardGame} orientation={myColor} showHints={shouldShowMoveHints("online", null)} disabled={reviewing || !myTurn || !!promo} lastMove={lastMoveOf(boardGame)} onMove={onBoardMove} />
         <div className="player-bottom"><CapturedPieces game={boardGame} mine={myColor} /><div className="player-profile-line">{clock(myColor)}{card(me, myColor)}</div></div>
         <BoardNotice notice={notice} />

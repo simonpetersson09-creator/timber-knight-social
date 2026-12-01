@@ -14,9 +14,9 @@ import type { OnlineStats } from "@/lib/online-rules";
 export const Route = createFileRoute("/leaderboard")({
   head: () => ({
     meta: [
-      { title: "Topplistor – Mr B Chess" },
+      { title: "Statistik – Mr B Chess" },
       { name: "description", content: "Världens och ditt lands bästa schackspelare, din onlinestatistik och månadens flitigaste." },
-      { property: "og:title", content: "Topplistor – Mr B Chess" },
+      { property: "og:title", content: "Statistik – Mr B Chess" },
       { property: "og:description", content: "Världens och ditt lands bästa schackspelare, din onlinestatistik och månadens flitigaste." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -79,7 +79,7 @@ function Leaderboard() {
     : [];
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-4 px-5 pt-[calc(20px+env(safe-area-inset-top))] pb-[calc(32px+env(safe-area-inset-bottom))]">
-      <PageHeader title={t("leaderboards")} />
+      <PageHeader title={t("stats")} />
       <section className="flex flex-col gap-2">
         <p className="lb-section-title">{t("onlineStats")}</p>
         <div className="lb-card">
