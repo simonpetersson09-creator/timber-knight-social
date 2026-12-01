@@ -1,5 +1,9 @@
 # Mr B Chess – roadmap (från genomgång av Yatzy, Ludo, Sudoku, Ord)
 
+## Stockfish-omstart 1 december
+- [x] Starta om motorn en gång vid start-/sökfel med oförändrad position och nivå, utan återstart vid avsiktligt avbrott
+- [x] 18 tester godkända för omstart, bestående fel och avbruten sökning; framkallat motorfel i spelvyn gav Stockfish-drag efter omstart med bibehållen 1900-inställning och inga sidfel. GPLv3-underlaget har fortfarande ej verifierad exakt byggproveniens; fysisk telefon ej provad.
+
 ## Kompletterad felloggning 1 december
 - [x] Motorfel och hanterade fel i profil-, vän-, statistik- och onlineflöden rapporteras; avsiktliga avbrott och normala utgångna inbjudningar räknas inte som fel
 - [x] Fel sparar ursprunglig tid, sida, språk och app-/webbversion; känsliga uppgifter filtreras före lokal lagring, på servern och vid adminläsning av äldre rapporter

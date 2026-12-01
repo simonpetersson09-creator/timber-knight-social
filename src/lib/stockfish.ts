@@ -87,7 +87,7 @@ export function stockfishMove(position: string | Chess, level: Level): Promise<s
   }
   const command = typeof position === "string" ? `position fen ${position}` : stockfishPosition(position);
   const requestGeneration = generation;
-  const run = queue.then(async () => {
+  const attempt = async () => {
     if (requestGeneration !== generation) return null;
     const w = await boot();
     if (requestGeneration !== generation) return null;
@@ -116,7 +116,7 @@ export function stockfishMove(position: string | Chess, level: Level): Promise<s
         if (!line.startsWith("bestmove")) return;
         const move = line.split(" ")[1];
         if (!move || move === "(none)") reportError("computer_engine_no_move", `level=${level}`);
-        finish(move && move !== "(none)" ? move : null);
+        finish(move && move !== "(none)" ? move : null, !move || move === "(none)");
       };
       try {
         for (const [key, value] of Object.entries(cfg.options)) w.postMessage(`setoption name ${key} value ${value}`);
@@ -125,7 +125,22 @@ export function stockfishMove(position: string | Chess, level: Level): Promise<s
         w.postMessage(cfg.depth ? `go depth ${cfg.depth} movetime ${cfg.movetime}` : `go movetime ${cfg.movetime}`);
       } catch (error) { fail(error); }
     });
-  }).catch(() => null);
+  };
+  // Retry the same position once on a fresh worker, never retry intentional exits.
+  // Keep both attempts in the queue so another search cannot change engine options.
+  const run = queue.then(async () => {
+    for (let tries = 0; tries < 2; tries++) {
+      if (requestGeneration !== generation) return null;
+      try {
+        const move = await attempt();
+        if (requestGeneration !== generation) return null;
+        if (move) return move;
+      } catch {
+        // boot() already disposes and reports initialization errors.
+      }
+    }
+    return null;
+  });
   queue = run;
   return run;
 }
