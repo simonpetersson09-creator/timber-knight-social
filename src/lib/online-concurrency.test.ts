@@ -32,10 +32,14 @@ describe("online read ordering", () => {
     expect(oldMatch.begin()).toBeNull();
     expect(newMatch.accepts(newTicket)).toBe(true);
   });
+  it("excludes inactivity timeouts from played matches", () => {
+    expect(onlineGameCountsForStats({ status: "finished", result: "b", end_reason: "timeout" })).toBe(false);
+    expect(statsFor("me", [{ white: "me", black: "o", result: "b", counts: true, finished_at: "", end_reason: "timeout" }]).played).toBe(0);
+  });
 });
 
 describe("online completion eligibility", () => {
-  it.each(["checkmate", "timeout", "draw", "agreed"])("counts a finished %s result", (reason) => {
+  it.each(["checkmate", "draw", "agreed"])("counts a finished %s result", (reason) => {
     expect(onlineGameCountsForStats({ status: "finished", result: reason === "draw" || reason === "agreed" ? "d" : "w", end_reason: reason })).toBe(true);
   });
 
@@ -48,7 +52,7 @@ describe("online completion eligibility", () => {
     expect(onlineGameCountsForStats({ status: "finished", result: null, end_reason: null })).toBe(false);
   });
 
-  it("keeps resignation and closed matches out of every aggregate", () => {
+  it("counts only matches played to a real finish (no resign, timeout or closed)", () => {
     const rows = [
       { status: "closed", result: "b", end_reason: null },
       { status: "finished", result: "b", end_reason: "resign" },
@@ -56,6 +60,10 @@ describe("online completion eligibility", () => {
       { status: "finished", result: "d", end_reason: "draw" },
       { status: "finished", result: "b", end_reason: "timeout" },
     ] as const;
-    expect(statsFor("me", rows.map((game) => ({ white: "me", black: "other", result: game.result, counts: onlineGameCountsForStats(game), finished_at: "" })))).toEqual({ played: 3, wins: 1, losses: 1, draws: 1, winRate: 33, streak: 1 });
+    expect(statsFor("me", rows.map((game) => ({ white: "me", black: "other", result: game.result, counts: onlineGameCountsForStats(game), finished_at: "" })))).toEqual({ played: 2, wins: 1, losses: 0, draws: 1, winRate: 50, streak: 1 });
+  });
+  it("excludes inactivity timeouts from played matches", () => {
+    expect(onlineGameCountsForStats({ status: "finished", result: "b", end_reason: "timeout" })).toBe(false);
+    expect(statsFor("me", [{ white: "me", black: "o", result: "b", counts: true, finished_at: "", end_reason: "timeout" }]).played).toBe(0);
   });
 });

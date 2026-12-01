@@ -60,3 +60,5 @@ use the editor.
 - Player rating is Glicko-1 computed in the database (`chess_glicko`): online games in the completion trigger (deltas on `matches`), rating deviation re-grows with inactivity via `chess_rd_aged` so ratings never freeze; computer games via `rate_chess_computer` deduped per local game id against fixed level ratings; `src/lib/rating.ts` mirrors the formula for tests/display — keeps ratings tamper-proof.
 - Leaderboards count online games vs app players plus rated computer games (computer_ratings.score), so solo players can rank too.
 - Leaderboard views re-read on focus, visibility and result changes and retain cached results on read failure, so stale or failed requests never masquerade as empty statistics.
+
+- Online "played" statistics count only real finishes (checkmate/draw); resignations and 48h inactivity timeouts are excluded, matching the user's rule that only completed games show.

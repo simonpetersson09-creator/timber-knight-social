@@ -336,6 +336,6 @@ function GameCard({ g, onDelete }: { g: SavedGame; onDelete: () => void }) {
 
 function Round({ label, to, onClick, children }: { label: string; to?: "/settings" | "/profile" | "/friends" | "/leaderboard"; onClick?: () => void; children: React.ReactNode }) {
   const inner = <><span className="round-btn">{children}</span><span className="round-label">{label}</span></>;
-  const cls = "flex h-auto w-[70px] flex-col items-center gap-1.5 bg-transparent p-0 hover:bg-transparent hover:text-foreground active:scale-[0.92] transition-transform";
+  const cls = "flex h-auto w-[96px] max-w-full min-w-0 flex-col items-center gap-1.5 bg-transparent p-0 hover:bg-transparent hover:text-foreground active:scale-[0.92] transition-transform";
   return to ? <Link to={to} className={cls} aria-label={label}>{inner}</Link> : <Button variant="ghost" className={cls} aria-label={label} onClick={onClick}>{inner}</Button>;
 }

@@ -156,11 +156,20 @@ export function stockholmDay(now = new Date()) { return new Intl.DateTimeFormat(
 export async function allMatches(a: DB, me: string) {
   const rows = [];
   for (let from = 0; ; from += 1000) {
-    const { data, error } = await a.from("matches").select("white, black, result, counts, finished_at").or(`white.eq.${me},black.eq.${me}`).eq("counts", true).order("finished_at", { ascending: false }).order("id").range(from, from + 999);
+    const { data, error } = await a.from("matches").select("white, black, result, counts, finished_at, game_id").or(`white.eq.${me},black.eq.${me}`).eq("counts", true).order("finished_at", { ascending: false }).order("id").range(from, from + 999);
     if (error) throw new Error("stats_read_failed");
     rows.push(...(data ?? []));
-    if (!data || data.length < 1000) return rows;
+    if (!data || data.length < 1000) break;
   }
+  // Only games played to a real finish count: inactivity timeouts are not completed matches.
+  const ids = [...new Set(rows.map((r) => r.game_id).filter(Boolean))] as string[];
+  const reasons = new Map<string, string | null>();
+  for (let i = 0; i < ids.length; i += 200) {
+    const { data, error } = await a.from("games").select("id, end_reason").in("id", ids.slice(i, i + 200));
+    if (error) throw new Error("stats_read_failed");
+    for (const g of data ?? []) reasons.set(g.id, g.end_reason);
+  }
+  return rows.map((r) => ({ ...r, end_reason: r.game_id ? reasons.get(r.game_id) ?? null : null }));
 }
 
 /** Expires stale games and returns only confirmed changes; a deadline can safely defer the rest. */

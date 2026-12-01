@@ -425,6 +425,8 @@ function Play() {
       low={!!saved.clock && !result && game.turn() === c && remaining(c) < 20000} />
   );
 
+  const turnLabel = (c: Color) => (result || reviewing || game.turn() !== c ? null
+    : <div role="status" aria-live="polite" className="tray-turn" data-mine={c === human}><span>{t("nameTurn", { name: nameOf(c).replace(/\s*\(.*\)$/, "") })}</span></div>);
   const busy = thinking || !!result;
   return (
     <main className="play-layout">
@@ -437,9 +439,9 @@ function Play() {
       </header>
 
       <div className="play-col">
-        <div className="player-top"><div className="player-profile-line">{card(top)}{clock(top)}</div><CapturedPieces game={boardGame} mine={top} /></div>
+        <div className="player-top"><div className="player-profile-line">{card(top)}{clock(top)}</div><div className="relative"><CapturedPieces game={boardGame} mine={top} />{turnLabel(top)}</div></div>
         <ChessBoard key={reviewing ? `review-${reviewPly}` : "live"} game={boardGame} orientation={human} showHints={shouldShowMoveHints(saved.mode, saved.level)} disabled={reviewing || aiTurn || !!result || !!promo} lastMove={boardLastMove} onMove={onBoardMove} />
-        <div className="player-bottom"><CapturedPieces game={boardGame} mine={bottom} /><div className="player-profile-line">{clock(bottom)}{card(bottom)}</div></div>
+        <div className="player-bottom"><div className="relative"><CapturedPieces game={boardGame} mine={bottom} />{turnLabel(bottom)}</div><div className="player-profile-line">{clock(bottom)}{card(bottom)}</div></div>
         <BoardNotice notice={notice} />
       </div>
 

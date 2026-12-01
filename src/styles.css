@@ -191,15 +191,7 @@ h1, h2, h3, h4 { font-family: "Space Grotesk", system-ui, sans-serif; }
 .sq-light { background-image: linear-gradient(var(--board-light-tint), var(--board-light-tint)), url("./assets/wood-light.jpg"); }
 .sq-dark { background-image: linear-gradient(var(--board-dark-tint), var(--board-dark-tint)), url("./assets/wood-dark.jpg"); }
 .sq-last::before, .sq-selected::before, .sq-check::before, .sq-checkmate::before { content: ""; position: absolute; inset: 0; }
-.sq-last::before { inset: 3px; opacity: .72; background:
-  linear-gradient(var(--primary), var(--primary)) left top / 8px 1.5px no-repeat,
-  linear-gradient(var(--primary), var(--primary)) left top / 1.5px 8px no-repeat,
-  linear-gradient(var(--primary), var(--primary)) right top / 8px 1.5px no-repeat,
-  linear-gradient(var(--primary), var(--primary)) right top / 1.5px 8px no-repeat,
-  linear-gradient(var(--primary), var(--primary)) left bottom / 8px 1.5px no-repeat,
-  linear-gradient(var(--primary), var(--primary)) left bottom / 1.5px 8px no-repeat,
-  linear-gradient(var(--primary), var(--primary)) right bottom / 8px 1.5px no-repeat,
-  linear-gradient(var(--primary), var(--primary)) right bottom / 1.5px 8px no-repeat; }
+.sq-last::before { inset: 0; background: radial-gradient(circle at center, oklch(0.86 0.13 85 / 38%), oklch(0.80 0.14 80 / 52%)); box-shadow: inset 0 0 0 2px oklch(0.90 0.12 88 / 85%), inset 0 0 10px oklch(0.95 0.08 90 / 35%); }
 .sq-selected::before { background: radial-gradient(ellipse at 50% 62%, oklch(0.92 0.09 80 / 55%) 0%, var(--highlight) 70%); }
 .sq-check::before { inset: 7%; border: 2px solid color-mix(in oklab, var(--check) 48%, var(--primary)); border-radius: 50%; background: transparent; box-shadow: 0 0 0 2px color-mix(in oklab, var(--check) 10%, transparent), inset 0 0 10px color-mix(in oklab, var(--primary) 16%, transparent); animation: check-ring-pulse 1.8s ease-in-out infinite; pointer-events: none; }
 .sq-checkmate::before { inset: 6%; z-index: 5; border: 2px solid var(--primary); border-radius: 50%; background: transparent; box-shadow: 0 0 0 2px color-mix(in oklab, var(--primary-glow) 22%, transparent), 0 0 16px color-mix(in oklab, var(--primary) 34%, transparent), inset 0 0 12px color-mix(in oklab, var(--primary) 16%, transparent); pointer-events: none; animation: checkmate-ring-in .45s ease-out both; }
@@ -264,10 +256,10 @@ h1, h2, h3, h4 { font-family: "Space Grotesk", system-ui, sans-serif; }
 .home-stack .action-btn > svg { width: 16px; height: 16px; }
 .home-side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
 .home-side .action-btn { padding-inline: 8px; line-height: 1.15; text-align: center; }
-.home-tile { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; border-radius: 1rem; background: color-mix(in oklab, var(--secondary) 60%, transparent); border: 1px solid color-mix(in oklab, var(--border) 50%, transparent); }
-.home-tile-num { font-size: 16px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; color: var(--foreground); }
-.home-tile-label { font-size: 9px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--muted-foreground); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.round-label { font-size: 8px; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; white-space: nowrap; line-height: 1; color: color-mix(in oklab, var(--primary) 85%, transparent); font-weight: 700; }
+.home-tile { min-width: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 5px 4px; border-radius: 1rem; background: color-mix(in oklab, var(--secondary) 60%, transparent); border: 1px solid color-mix(in oklab, var(--border) 50%, transparent); }
+.home-tile-num { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 400; line-height: 1; font-variant-numeric: tabular-nums; color: var(--foreground); }
+.home-tile-label { font-size: 8px; font-weight: 400; letter-spacing: .05em; text-transform: uppercase; color: var(--muted-foreground); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.round-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 8px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; white-space: nowrap; line-height: 1; color: color-mix(in oklab, var(--primary) 85%, transparent); font-weight: 700; }
 
 .game-card { -webkit-tap-highlight-color: transparent; cursor: pointer; width: 100%; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 10px 0 12px; border-radius: 10px; overflow: hidden; text-align: left; font-family: var(--font-display); transition: box-shadow .2s, transform .15s, filter .2s; }
 .home-stack :is(.game-card, .action-btn) { --press-color: var(--accent); }
@@ -296,8 +288,8 @@ h1, h2, h3, h4 { font-family: "Space Grotesk", system-ui, sans-serif; }
 .round-btn:active { transform: scale(.94); }
 .round-btn:disabled { filter: saturate(.3); opacity: .55; }
 .stat-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-.stat-cell { text-align: center; padding: 8px 2px; border-radius: 10px; background: var(--secondary); }
-.stat-num { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--primary); }
+.stat-cell { min-width: 0; overflow: hidden; text-align: center; padding: 8px 2px; border-radius: 10px; background: var(--secondary); }
+.stat-num { font-size: 15px; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--primary); }
 .stat-label { font-size: 8px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted-foreground); }
 .level-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .level-btn { position: relative; padding: 10px 4px; border-radius: 10px; background: var(--secondary); font-weight: 600; font-size: 13px; color: var(--secondary-foreground); border: 1px solid transparent; transition: background-color .2s, color .2s, border-color .2s; }
@@ -342,7 +334,7 @@ h1, h2, h3, h4 { font-family: "Space Grotesk", system-ui, sans-serif; }
 .game-player-photo { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 9999px; overflow: hidden; background: var(--player-accent); color: var(--player-on-accent); font-size: 14px; }
 .game-player-photo > svg { width: 13px; height: 13px; }
 .game-player-rating { display: block; margin-top: 2px; font-size: 9px; font-weight: 600; opacity: .7; font-variant-numeric: tabular-nums; }
-.game-player-name { min-width: 0; font-size: 10px; font-weight: 700; line-height: 1.1; overflow-wrap: normal; word-break: normal; }
+.game-player-name { min-width: 0; max-width: 100%; font-size: 10px; font-weight: 700; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .game-clock { --player-accent: var(--ivory); --player-on-accent: var(--ivory-ink); flex: 0 0 auto; display: grid; place-items: center; min-width: 58px; min-height: 46px; padding: 6px 9px; border: 1px solid color-mix(in oklab, var(--player-accent) 18%, transparent); border-radius: 12px; background: color-mix(in oklab, var(--player-accent) 10%, var(--secondary)); color: var(--foreground); font-weight: 700; font-size: 14px; line-height: 1; font-variant-numeric: tabular-nums; }
 .game-clock[data-piece="b"] { --player-accent: var(--ebony-shine); --player-on-accent: var(--foreground); }
 .game-clock[data-active="you"], .game-clock[data-active="opp"] { border-color: color-mix(in oklab, var(--player-accent) 68%, transparent); box-shadow: 0 0 0 1px color-mix(in oklab, var(--player-accent) 24%, transparent), 0 6px 18px color-mix(in oklab, var(--player-accent) 13%, transparent); }
@@ -555,11 +547,11 @@ body { overscroll-behavior-y: contain; }
 .lb-row + .lb-row { border-top: 1px solid color-mix(in oklab, var(--border) 30%, transparent); }
 .lb-row[data-me="true"] { background: color-mix(in oklab, var(--primary) 10%, transparent); }
 .lb-label { flex: 1; min-width: 0; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted-foreground); }
-.lb-value { font-family: var(--font-display); font-weight: 700; font-variant-numeric: tabular-nums; font-size: 16px; color: var(--primary); white-space: nowrap; }
+.lb-value { font-family: var(--font-display); font-weight: 400; font-variant-numeric: tabular-nums; font-size: 14px; color: var(--primary); white-space: nowrap; }
 .lb-rank { width: 20px; flex-shrink: 0; text-align: center; font-weight: 800; font-size: 12px; color: var(--muted-foreground); }
 .lb-rank[data-top="true"] { color: var(--primary); }
 .lb-avatar { width: 24px; height: 24px; font-size: 14px; flex-shrink: 0; border-radius: 9999px; overflow: hidden; }
-.lb-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 13px; }
+.lb-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; font-size: 12px; }
 
 .friend-invite-btn { width: 4.25rem; height: 2.25rem; flex: none; border-radius: 0.5rem; padding: 0 0.25rem; font-size: 11px; font-weight: 700; line-height: 1.1; white-space: normal; text-align: center; background: oklch(0.62 0.16 150); color: var(--background); }
 .friend-row[data-card="true"] { gap: 0.625rem; padding: 0.5rem 0.625rem; border-radius: 0.75rem; border: 1px solid color-mix(in oklab, var(--border) 50%, transparent); background: color-mix(in oklab, var(--secondary) 60%, transparent); }
