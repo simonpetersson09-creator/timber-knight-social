@@ -328,17 +328,17 @@ h1, h2, h3, h4 { font-family: "Space Grotesk", system-ui, sans-serif; }
 .player-profile-line { display: flex; align-items: center; width: 100%; min-width: 0; gap: 8px; }
 .player-top .player-profile-line { justify-content: flex-start; }
 .player-bottom .player-profile-line { justify-content: flex-end; }
-.game-player-card { --player-accent: var(--ivory); --player-on-accent: var(--ivory-ink); display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: center; flex: 0 1 auto; width: auto; max-width: 42%; min-width: 0; height: 30px; min-height: 30px; padding: 2px 10px 2px 4px; gap: 6px; border: 1px solid color-mix(in oklab, var(--player-accent) 18%, transparent); border-radius: 9px; background: linear-gradient(120deg, color-mix(in oklab, var(--player-accent) 8%, var(--card)), var(--card)); box-shadow: 0 3px 10px color-mix(in oklab, var(--background) 55%, transparent); }
+.game-player-card { --player-accent: var(--ivory); --player-on-accent: var(--ivory-ink); display: grid; grid-template-columns: 18px minmax(0, 1fr); align-items: center; flex: 0 1 auto; width: auto; max-width: 42%; min-width: 0; height: 30px; min-height: 30px; padding: 2px 10px 2px 4px; gap: 6px; border: 1px solid transparent; border-radius: 9px; box-shadow: 0 3px 10px color-mix(in oklab, var(--background) 55%, transparent); }
 .game-player-card[data-piece="b"] { --player-accent: var(--ebony-shine); --player-on-accent: var(--foreground); }
-.game-player-card[data-active="you"], .game-player-card[data-active="opp"] { border-color: color-mix(in oklab, var(--player-accent) 68%, transparent); box-shadow: 0 0 0 1px color-mix(in oklab, var(--player-accent) 24%, transparent), 0 4px 12px color-mix(in oklab, var(--player-accent) 13%, transparent); }
+.game-player-card[data-active="you"], .game-player-card[data-active="opp"] { border-color: color-mix(in oklab, var(--primary) 72%, transparent); box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 26%, transparent), 0 4px 12px color-mix(in oklab, var(--primary) 16%, transparent); }
 .game-player-photo { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 9999px; overflow: hidden; background: var(--player-accent); color: var(--player-on-accent); font-size: 14px; }
 .game-player-photo > svg { width: 13px; height: 13px; }
 .game-player-rating { display: block; margin-top: 2px; font-size: 9px; font-weight: 600; opacity: .7; font-variant-numeric: tabular-nums; }
 .game-player-name { min-width: 0; max-width: 100%; font-size: 10px; font-weight: 700; line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.game-clock { --player-accent: var(--ivory); --player-on-accent: var(--ivory-ink); flex: 0 0 auto; display: grid; place-items: center; min-width: 58px; min-height: 46px; padding: 6px 9px; border: 1px solid color-mix(in oklab, var(--player-accent) 18%, transparent); border-radius: 12px; background: color-mix(in oklab, var(--player-accent) 10%, var(--secondary)); color: var(--foreground); font-weight: 700; font-size: 14px; line-height: 1; font-variant-numeric: tabular-nums; }
+.game-clock { --player-accent: var(--ivory); --player-on-accent: var(--ivory-ink); flex: 0 0 auto; display: grid; place-items: center; min-width: 58px; min-height: 46px; padding: 6px 9px; border: 1px solid transparent; border-radius: 12px; font-weight: 700; font-size: 14px; line-height: 1; font-variant-numeric: tabular-nums; }
 .game-clock[data-piece="b"] { --player-accent: var(--ebony-shine); --player-on-accent: var(--foreground); }
-.game-clock[data-active="you"], .game-clock[data-active="opp"] { border-color: color-mix(in oklab, var(--player-accent) 68%, transparent); box-shadow: 0 0 0 1px color-mix(in oklab, var(--player-accent) 24%, transparent), 0 6px 18px color-mix(in oklab, var(--player-accent) 13%, transparent); }
-.game-clock[data-running="true"] { background: var(--player-accent); color: var(--player-on-accent); }
+.game-clock[data-active="you"], .game-clock[data-active="opp"] { border-color: color-mix(in oklab, var(--primary) 72%, transparent); box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 26%, transparent), 0 6px 18px color-mix(in oklab, var(--primary) 16%, transparent); }
+.game-clock[data-running="true"] { filter: brightness(1.08); }
 .game-clock[data-low="true"] { border-color: color-mix(in oklab, var(--destructive) 65%, transparent); animation: clock-low-pulse 1.6s ease-in-out infinite; }
 @keyframes clock-low-pulse { 50% { border-color: var(--destructive); box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 14%, transparent), 0 4px 12px color-mix(in oklab, var(--destructive) 14%, transparent); } }
 .player-profile-line .game-clock { display: flex; flex-direction: row; justify-content: center; gap: 3px; width: 50px; min-width: 50px; height: 30px; min-height: 30px; padding: 4px 6px; border-radius: 9px; }
@@ -359,10 +359,16 @@ h1, h2, h3, h4 { font-family: "Space Grotesk", system-ui, sans-serif; }
 .captured-row > span { display: flex; align-items: flex-end; justify-content: center; min-width: 0; height: 100%; overflow: visible; }
 .captured-row .piece-img { flex: none; width: min(clamp(28px, 10cqi, 42px), var(--cap-max, 150%)); height: auto; aspect-ratio: 1; max-width: none; object-fit: contain; object-position: bottom; filter: drop-shadow(0 1px 1px oklch(0 0 0 / 40%)); }
 .captured-row > [data-type="k"] { --cap-max: 124%; } .captured-row > [data-type="q"] { --cap-max: 97%; } .captured-row > [data-type="r"] { --cap-max: 154%; } .captured-row > [data-type="b"] { --cap-max: 184%; } .captured-row > [data-type="n"] { --cap-max: 166%; } .captured-row > [data-type="p"] { --cap-max: 176%; }
-.captured-tray[data-owner="w"] { border-color: color-mix(in oklab, var(--wood-frame-deep) 45%, transparent);
+/* Same wood surface for every part of a side: tray, clock and name card. */
+.captured-tray[data-owner="w"], .game-clock[data-piece="w"], .game-player-card[data-piece="w"] {
+  border-color: color-mix(in oklab, var(--wood-frame-deep) 45%, transparent);
   background: radial-gradient(ellipse at 50% 30%, transparent, color-mix(in oklab, var(--wood-frame-deep) 30%, transparent) 90%), linear-gradient(var(--board-light-tint), var(--board-light-tint)), url("./assets/wood-light.jpg") center/cover;
-  box-shadow: inset 0 5px 9px color-mix(in oklab, var(--wood-frame-deep) 40%, transparent), 0 2px 6px var(--board-frame-shade); }
-.captured-tray[data-owner="b"] { background: radial-gradient(ellipse at 50% 30%, var(--board-frame-shade), transparent 75%), linear-gradient(color-mix(in oklab, var(--ebony) 55%, transparent), color-mix(in oklab, var(--ebony) 55%, transparent)), url("./assets/wood-dark.jpg") center/cover; }
+  color: var(--ebony); }
+.captured-tray[data-owner="b"], .game-clock[data-piece="b"], .game-player-card[data-piece="b"] {
+  border-color: color-mix(in oklab, var(--primary) 30%, transparent);
+  background: radial-gradient(ellipse at 50% 30%, var(--board-frame-shade), transparent 75%), linear-gradient(color-mix(in oklab, var(--ebony) 55%, transparent), color-mix(in oklab, var(--ebony) 55%, transparent)), url("./assets/wood-dark.jpg") center/cover;
+  color: var(--ivory); }
+.captured-tray[data-owner="w"] { box-shadow: inset 0 5px 9px color-mix(in oklab, var(--wood-frame-deep) 40%, transparent), 0 2px 6px var(--board-frame-shade); }
 .captured-new { animation: captured-arrive 0s both; }
 @keyframes captured-arrive { from { visibility: hidden; } }
 .capture-layer { position: relative; z-index: 4; grid-area: 1 / 1; pointer-events: none; }
