@@ -1,5 +1,12 @@
 # Mr B Chess – roadmap (från genomgång av Yatzy, Ludo, Sudoku, Ord)
 
+## Kompaktare sidor och stabil laddning
+- [x] Komprimera Inställningar utan att dölja val
+- [x] Väntande inbjudningar: Avbryt samt Gå till startsidan utan att avbryta inbjudan; riktig väninbjudan och lobby provade
+- [x] Behåll vänlistor vid återbesök medan nya siffror hämtas; gemensam profilcache, stabil startsida och reserverade laddningsytor minskar hopp
+- [x] Ge statistikens fem översta rutor plats för hela etiketter i två rader
+- [x] 69 tester godkända, mobil 320/394 px och sex språk kontrollerade; fysisk telefon inte provad
+
 ## Resultat och draggenomgång
 - [x] Ta bort Dela resultat från dator- och onlinematcher
 - [x] Förtydliga start- och slutruta vid draggenomgång; avslutat provparti, Visa brädet och pilar bakåt/framåt verifierade, 22 tester godkända. Online använder samma markeringar men provades inte separat.

@@ -1,8 +1,9 @@
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { useMe } from "@/hooks/use-me";
+import { usePageCache } from "@/hooks/use-page-cache";
 import { useI18n } from "@/lib/i18n";
 import { getCred } from "@/lib/identity";
 import { getLeaderboard, myOnlineStats } from "@/lib/online.functions";
@@ -27,18 +28,12 @@ export const Route = createFileRoute("/leaderboard")({
 
 type Row = Awaited<ReturnType<typeof getLeaderboard>>[number];
 type Lists = { world: Row[]; country: Row[]; month: Row[] };
-const CACHE = "mrbchess.leaderboard.v1";
-function cached<T>(k: string): T | null {
-  try { const v = sessionStorage.getItem(`${CACHE}.${k}`); return v ? (JSON.parse(v) as T) : null; } catch { return null; }
-}
-function store(k: string, v: unknown) { try { sessionStorage.setItem(`${CACHE}.${k}`, JSON.stringify(v)); } catch { /* ignore */ } }
 
 function Leaderboard() {
   const { t } = useI18n();
   const { me } = useMe();
-  const [lists, setLists] = useState<Lists | null>(null);
-  const [stats, setStats] = useState<OnlineStats | null>(null);
-  useEffect(() => { setLists(cached<Lists>("lists")); setStats(cached<OnlineStats>("stats")); }, []);
+  const [lists, setLists] = usePageCache<Lists>("leaderboard.lists");
+  const [stats, setStats] = usePageCache<OnlineStats>("leaderboard.stats");
   useEffect(() => {
     if (!me) return;
     let disposed = false;
@@ -55,8 +50,8 @@ function Leaderboard() {
         ]);
         if (disposed) return;
         const v = { world, country: c, month };
-        setStats(nextStats); store("stats", nextStats);
-        setLists(v); store("lists", v);
+        setStats(nextStats);
+        setLists(v);
       } catch {
         // A failed read must never replace real statistics with a false empty list.
         if (!disposed) toast.error(t("error"));
@@ -74,17 +69,15 @@ function Leaderboard() {
     };
   }, [me?.id, me?.country, t]);
 
-  const statRows: [string, string | number][] = stats
-    ? [[t("played"), stats.played], [t("wins"), stats.wins], [t("draws"), stats.draws], [t("winRate"), `${stats.winRate}%`], [t("streak"), stats.streak]]
-    : [];
+  const statRows: [string, string | number][] = [[t("played"), stats?.played ?? "…"], [t("wins"), stats?.wins ?? "…"], [t("draws"), stats?.draws ?? "…"], [t("winRate"), stats ? `${stats.winRate}%` : "…"], [t("streak"), stats?.streak ?? "…"]];
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-3 px-5 pt-[calc(20px+env(safe-area-inset-top))] pb-[calc(32px+env(safe-area-inset-bottom))]">
       <PageHeader title={t("stats")} />
       <section className="flex flex-col gap-1">
         <p className="lb-section-title">{t("onlineStats")} · {t("allTime")}</p>
         <div className="stat-grid">
-          {(statRows.length ? statRows : [[t("played"), "…"]] as [string, string][]).map(([l, n]) => (
-            <div key={l} className="stat-cell"><div className="stat-num">{n}</div><div className="stat-label truncate">{l}</div></div>
+          {statRows.map(([l, n]) => (
+            <div key={l} className="stat-cell"><div className="stat-num">{n}</div><div className="stat-label">{l}</div></div>
           ))}
         </div>
       </section>
@@ -101,7 +94,7 @@ function Board({ title, sub, rows, me, empty }: { title: string; sub: string; ro
       <p className="lb-section-title">{title}</p>
       <p className="lb-sub">{sub}</p>
       <div className="lb-card">
-        {rows === undefined && <div className="lb-row"><span className="lb-label">…</span></div>}
+        {rows === undefined && Array.from({ length: 3 }, (_, i) => <div key={i} className="lb-row" aria-hidden="true"><span className="loading-line w-full" /></div>)}
         {rows?.length === 0 && <div className="lb-row"><span className="text-xs text-muted-foreground">{empty}</span></div>}
         {rows?.map((r, i) => (
           <div key={r.player} className="lb-row" data-me={r.player === me}>

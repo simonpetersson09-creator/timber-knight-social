@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 import { PageHeader } from "@/components/PageHeader";
 import { useMe } from "@/hooks/use-me";
+import { usePageCache } from "@/hooks/use-page-cache";
 import { useI18n } from "@/lib/i18n";
 import { getCred } from "@/lib/identity";
 import { getFriends, respondFriend, sendFriendRequest } from "@/lib/players.functions";
@@ -40,7 +41,8 @@ function FriendsPage() {
   const { t } = useI18n();
   const { code: linkCode } = Route.useSearch();
   const { me } = useMe();
-  const [rows, setRows] = useState<Row[]>([]);
+  const [cachedRows, setRows] = usePageCache<Row[]>("friends");
+  const rows = cachedRows ?? [];
   const [code, setCode] = useState(linkCode ?? "");
   const [qr, setQr] = useState("");
   const [adding, setAdding] = useState(false);
@@ -108,7 +110,8 @@ function FriendsPage() {
       <PageHeader title={t("friends")} />
       <Button className="action-btn action-gold" disabled={!me} onClick={() => setAdding(true)}><UserPlus />{t("addFriend")}</Button>
       <Section title={t("friends")}>
-        {friends.length === 0 && <p className="py-2 text-center text-sm text-muted-foreground">{t("noFriends")}</p>}
+        {cachedRows === null && Array.from({ length: 3 }, (_, i) => <div key={i} className="friend-row friend-loading" aria-hidden="true"><span className="friend-avatar bg-secondary" /><span className="loading-line flex-1" /></div>)}
+        {cachedRows !== null && friends.length === 0 && <p className="py-2 text-center text-sm text-muted-foreground">{t("noFriends")}</p>}
         {friends.map((r) => <PlayerRow key={r.id} r={r} showStats>
           <Button size="sm" className="friend-invite-btn" disabled={actionBusy !== null} onClick={() => void invite(r.player.id)}><span>{t("inviteFriend")}</span></Button>
           <Button variant="ghost" size="icon" className="icon-btn" disabled={actionBusy !== null} aria-label={t("remove")} onClick={() => { if (confirm(`${t("remove")} ${displayName(r.player)}?`)) void act(r.id, "remove"); }}><X className="size-4" /></Button>
@@ -118,7 +121,7 @@ function FriendsPage() {
       <div className="flex flex-col items-center gap-3">
         <p className="field-label">{t("yourCode")}</p>
         <div className="friend-code">{me?.friend_code ?? "······"}</div>
-        {qr && <img src={qr} alt={t("scanToAdd")} className="size-40 rounded-xl" />}
+        <div className="size-40">{qr && <img src={qr} alt={t("scanToAdd")} className="size-40 rounded-xl" />}</div>
         <p className="text-xs text-muted-foreground">{t("scanToAdd")}</p>
         <div className="flex gap-2">
           <Button variant="ghost" size="icon" className="round-btn" disabled={!me} aria-label={t("yourCode")} onClick={() => void copyCode()}><Copy className="size-5" /></Button>

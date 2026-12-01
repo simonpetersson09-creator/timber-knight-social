@@ -428,13 +428,16 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
               <>
                 <p className="field-label">{t("lobbyCode")}</p>
                 <div className="friend-code">{g.code}</div>
-                {qr && <img src={qr} alt={t("lobbyCode")} className="size-40 rounded-xl" />}
+                <div className="size-40">{qr && <img src={qr} alt={t("lobbyCode")} className="size-40 rounded-xl" />}</div>
                 <button className="action-btn action-gold" disabled={sharingLink} onClick={() => void shareLobby()}><Share2 className="size-5" /> {t("shareLink")}</button>
                 <p className="text-xs text-muted-foreground">{t("lobbyValid")}</p>
               </>
             )}
             {g.kind === "invite" && <p className="text-xs text-muted-foreground">{t("inviteValid")}</p>}
-            {g.host === me && <button className="text-sm text-muted-foreground underline" disabled={leavingHome} onClick={() => void cancelWaiting()}>{t("cancel")}</button>}
+            <div className="grid w-full grid-cols-2 gap-2">
+              {g.host === me && <Button variant="ghost" className="action-btn action-ghost !h-auto min-h-11 !whitespace-normal" disabled={leavingHome} onClick={() => void cancelWaiting()}>{t("cancel")}</Button>}
+              <Button asChild variant="ghost" className="action-btn action-ghost !h-auto min-h-11 !whitespace-normal"><Link to="/">{t("goHome")}</Link></Button>
+            </div>
           </div>
         )}
       </main>

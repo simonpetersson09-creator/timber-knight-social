@@ -8,6 +8,12 @@ let current: Cred | null = null;
 let prepared: Promise<void> | null = null;
 let identityGeneration = 0;
 
+/** Inspect readiness without creating credentials before native secure storage is restored. */
+export const preparedIdentityId = (): string | null => current?.id ?? null;
+function notifyIdentityReady() {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event("mrbchess:identity-ready"));
+}
+
 function validCred(value: unknown): Cred | null {
   if (!value || typeof value !== "object") return null;
   const c = value as Partial<Cred>;
@@ -31,6 +37,7 @@ export function prepareIdentity(): Promise<void> {
       if (!stored) await SecureStorage.set(K, current);
       if (generation !== identityGeneration) return;
       try { localStorage.removeItem(K); } catch { /* storage unavailable */ }
+      notifyIdentityReady();
     })();
     const tracked = attempt.catch((error) => { if (prepared === tracked) prepared = null; throw error; });
     prepared = tracked;
@@ -41,9 +48,10 @@ export function prepareIdentity(): Promise<void> {
 /** Anonymous device identity – no login. Created once, kept in secure native storage when available. */
 export function getCred(): Cred {
   if (current) return current;
-  try { const v = localStorage.getItem(K); if (v) { const parsed = validCred(JSON.parse(v)); if (parsed) { current = parsed; return parsed; } } } catch { /* ignore */ }
+  try { const v = localStorage.getItem(K); if (v) { const parsed = validCred(JSON.parse(v)); if (parsed) { current = parsed; notifyIdentityReady(); return parsed; } } } catch { /* ignore */ }
   current = { id: crypto.randomUUID(), secret: crypto.randomUUID() + crypto.randomUUID() };
   try { localStorage.setItem(K, JSON.stringify(current)); } catch { /* storage unavailable */ }
+  notifyIdentityReady();
   return current;
 }
 
@@ -68,6 +76,7 @@ export async function clearIdentity(): Promise<void> {
   current = null;
   cached = null;
   prepared = null;
+  notifyIdentityReady();
   try { localStorage.removeItem(K); } catch { /* storage unavailable */ }
   if (isNative()) {
     const { SecureStorage } = await import("@aparajita/capacitor-secure-storage");

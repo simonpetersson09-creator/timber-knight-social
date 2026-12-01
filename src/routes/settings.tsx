@@ -114,15 +114,15 @@ function SettingsPage() {
     finally { setBusy(false); }
   }
   const notificationRows = [["notify", Bell, "notifications"], ["notify_turn", Bell, "yourTurn"], ["notify_reminders", BellRing, "moveReminders"], ["notify_play", Gamepad2, "playReminders"]] as const;
-  return <main className="page-screen space-y-5">
+  return <main className="page-screen settings-page space-y-3">
     <PageHeader title={t("settings")} />
     <Section title={t("profile")}>
-      <div className="flex items-center gap-4 py-2">
-        <Button variant="ghost" className="relative size-16 shrink-0 rounded-full border-2 border-primary/30 bg-secondary p-0 text-3xl" disabled={!me || busy} onClick={() => input.current?.click()} aria-label={t("changePhoto")}>
+      <div className="flex items-center gap-3 py-1">
+        <Button variant="ghost" className="relative size-12 shrink-0 rounded-full border-2 border-primary/30 bg-secondary p-0 text-3xl" disabled={!me || busy} onClick={() => input.current?.click()} aria-label={t("changePhoto")}>
           <PlayerAvatar avatar={avatar} /><span className="absolute -bottom-1 -right-1 rounded-full bg-primary p-1 text-primary-foreground"><Camera className="size-3" /></span>
         </Button>
         <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void photo(f); }} />
-        <div className="min-w-0 flex-1"><p className="break-words text-sm font-semibold">{me ? displayName(me) : "…"}</p>{me && <p className="text-xs text-muted-foreground">{t("rating")}: {formatRating(me.rating, me.rated_games)}</p>}<div className="mt-2 flex gap-2">
+        <div className="min-w-0 flex-1"><p className="break-words text-sm font-normal">{me ? displayName(me) : "…"}</p><p className="text-xs text-muted-foreground">{t("rating")}: {me ? formatRating(me.rating, me.rated_games) : "…"}</p><div className="mt-1 flex gap-2">
           <Button variant="secondary" size="sm" disabled={!me || busy} onClick={() => input.current?.click()}><Camera />{t("changePhoto")}</Button>
           {avatar.startsWith("photo:") && <Button variant="ghost" size="icon" className="text-destructive" disabled={busy} aria-label={t("removePhoto")} onClick={() => photo(null)}><Trash2 /></Button>}
         </div></div>

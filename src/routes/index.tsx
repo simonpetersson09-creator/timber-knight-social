@@ -6,6 +6,7 @@ import { formatRating } from "@/lib/rating";
 import { toast } from "sonner";
 import { getCred } from "@/lib/identity";
 import { useMe } from "@/hooks/use-me";
+import { usePageCache } from "@/hooks/use-page-cache";
 import { cancelGame, joinGame, myOnline, quickMatch } from "@/lib/online.functions";
 import { Button } from "@/components/ui/button";
 import { BrandIcon } from "@/components/BrandIcon";
@@ -45,10 +46,11 @@ function Home() {
   const reducedMotion = useReducedMotion();
   const navigate = useNavigate();
   const [games, setGames] = useState<SavedGame[]>([]);
-  const [stats, setStats] = useState<Stats | null>(null);
+  const [stats, setStats] = usePageCache<Stats>("home.stats");
   const [open, setOpen] = useState<"ai" | null>(null);
   const { me } = useMe();
-  const [online, setOnline] = useState<OnlineRow[]>([]);
+  const [cachedOnline, setOnline] = usePageCache<OnlineRow[]>("home.online");
+  const online = cachedOnline ?? [];
   const [closingOnline, setClosingOnline] = useState<string | null>(null);
   const closingRef = useRef(false);
   const [level, setLevel] = useState<(typeof QUICK_LEVELS)[number]>("beginner");
@@ -70,7 +72,7 @@ function Home() {
       window.removeEventListener("storage", refresh);
       window.removeEventListener("focus", refresh);
     };
-  }, []);
+  }, [me?.id]);
 
   useEffect(() => {
     if (!me) return;
@@ -99,7 +101,7 @@ function Home() {
     try {
       const result = await cancelGame({ data: { ...getCred(), gameId: id } });
       if (!result.ok) { toast.error(t("error")); return; }
-      setOnline((rows) => rows.filter((row) => row.id !== id));
+      setOnline((rows) => (rows ?? []).filter((row) => row.id !== id));
       report("play", "online_game_closed", id);
     } catch (error) {
       report("error", "online_game_close_failed", error instanceof Error ? error.message : String(error));
@@ -140,8 +142,7 @@ function Home() {
 
   return (
     <main className="relative flex min-h-dvh flex-col items-center overflow-x-hidden px-6 pt-[calc(28px+env(safe-area-inset-top))] pb-[calc(28px+env(safe-area-inset-bottom))]">
-      <motion.div ref={homeStack} className="home-stack" style={{ marginTop: quickTop ?? "auto" }} initial={reducedMotion ? false : "hidden"} animate="show"
-        variants={{ show: { transition: { staggerChildren: 0.08, delayChildren: 0.15 } } }}>
+      <motion.div ref={homeStack} className="home-stack" style={{ marginTop: quickTop ?? 24 }} initial={false} animate="show">
         <motion.div variants={item} transition={{ duration: 0.45, ease: "easeOut" }} className="mb-8 space-y-1 text-center sm:mb-10">
           <motion.div className="mx-auto mb-2 size-28 drop-shadow-[0_6px_16px_rgba(0,0,0,0.45)] sm:size-32"
             animate={reducedMotion ? false : { rotate: [0, 0, 4, -3, 0], scale: [1, 1, 1.05, 1.02, 1] }}
@@ -151,20 +152,6 @@ function Home() {
           <h1 className="brand-wordmark text-4xl sm:text-5xl">Mr B Chess</h1>
           <p className="brand-tagline">{t("tagline")}</p>
         </motion.div>
-
-        {online.length > 0 && (
-          <motion.div variants={item} className="flex flex-col gap-2">
-            <p className="field-label text-center">{t("playOnline")}</p>
-            {online.map((g) => <OnlineCard key={g.id} g={g} busy={closingOnline !== null} closing={closingOnline === g.id} onAccept={() => acceptInvite(g.id)} onDecline={() => void closeOnline(g.id)} />)}
-          </motion.div>
-        )}
-
-        {games.length > 0 && (
-          <motion.div variants={item} className="flex flex-col gap-2">
-            <p className="field-label text-center">{t("ongoing")}</p>
-            {games.map((g) => <GameCard key={g.id} g={g} onDelete={() => remove(g.id)} />)}
-          </motion.div>
-        )}
 
         <motion.div variants={item} transition={{ duration: 0.45, ease: "easeOut" }} className="flex flex-col gap-[7px]">
           <Button className="action-btn action-blue" onClick={toggleQuick} aria-expanded={open === "ai"} aria-controls="quick-play-setup">
@@ -199,7 +186,7 @@ function Home() {
           <Round label={t("friends")} to="/friends"><UserPlus className="size-4" /></Round>
         </motion.div>
 
-        {stats && (
+        {(
           <motion.div variants={item} transition={{ duration: 0.45, ease: "easeOut" }} className="mt-2 flex flex-col gap-1.5">
             <Button variant="ghost" className="h-7 flex items-center justify-center gap-1.5" onClick={() => { if (!more) report("play", "stats_opened"); setMore(!more); }} aria-expanded={more}>
               <span className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">{t("stats")} · {t("allTime")}</span>
@@ -207,30 +194,42 @@ function Home() {
             </Button>
             <div className="grid grid-cols-4 gap-1.5">
               <Tile icon={Crown} n={me ? formatRating(me.rating, me.rated_games) : "—"} l={t("rating")} />
-              <Tile icon={Gamepad2} n={stats.played} l={t("played")} />
-              <Tile icon={Trophy} n={stats.wins} l={t("wins")} />
-              <Tile icon={Percent} n={stats.played ? `${winRate}%` : "—"} l={t("winRate")} />
+              <Tile icon={Gamepad2} n={stats?.played ?? "…"} l={t("played")} />
+              <Tile icon={Trophy} n={stats?.wins ?? "…"} l={t("wins")} />
+              <Tile icon={Percent} n={stats?.played ? `${winRate}%` : "—"} l={t("winRate")} />
             </div>
             {more && (
               <div className="space-y-1.5">
                 <div className="grid grid-cols-4 gap-1.5">
-                  <Tile icon={Handshake} n={stats.draws} l={t("draws")} />
-                  <Tile icon={Flame} n={stats.streak} l={t("streak")} />
+                  <Tile icon={Handshake} n={stats?.draws ?? "…"} l={t("draws")} />
+                  <Tile icon={Flame} n={stats?.streak ?? "…"} l={t("streak")} />
                   {(["ai", "online"] as const).map((mode) => {
-                    const row = stats.byMode?.[mode];
+                    const row = stats?.byMode?.[mode];
                     return <Tile key={mode} icon={mode === "ai" ? Gamepad2 : Users} n={`${row?.wins ?? 0}/${row?.played ?? 0}`} l={mode === "ai" ? t("computer") : t("online")} />;
                   })}
                 </div>
                 <div className="panel px-3 py-2">
                   <div className="mb-1 grid grid-cols-[1fr_repeat(3,3rem)] gap-1 text-[9px] uppercase text-muted-foreground"><span>{t("level")}</span><span className="text-right">{t("played")}</span><span className="text-right">{t("wins")}</span><span className="text-right" title={t("winRate")} aria-label={t("winRate")}>%</span></div>
                   <div className="space-y-1">{QUICK_LEVELS.map((level) => {
-                    const row = stats.byLevel?.[level];
+                    const row = stats?.byLevel?.[level];
                     return <div key={level} className="grid grid-cols-[1fr_repeat(3,3rem)] items-center gap-1 text-xs"><span>{t(level)}</span><span className="text-right tabular-nums" title={t("played")}>{row?.played ?? 0}</span><span className="text-right tabular-nums" title={t("wins")}>{row?.wins ?? 0}</span><span className="text-right tabular-nums" title={t("winRate")}>{row?.played ? `${Math.round(row.wins / row.played * 100)}%` : "—"}</span></div>;
                   })}</div>
                 </div>
               </div>
             )}
           </motion.div>
+        )}
+        {online.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <p className="field-label text-center">{t("playOnline")}</p>
+            {online.map((g) => <OnlineCard key={g.id} g={g} busy={closingOnline !== null} closing={closingOnline === g.id} onAccept={() => acceptInvite(g.id)} onDecline={() => void closeOnline(g.id)} />)}
+          </div>
+        )}
+        {games.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <p className="field-label text-center">{t("ongoing")}</p>
+            {games.map((g) => <GameCard key={g.id} g={g} onDelete={() => remove(g.id)} />)}
+          </div>
         )}
       </motion.div>
       <LanguageSheet open={langOpen} onClose={() => setLangOpen(false)} />

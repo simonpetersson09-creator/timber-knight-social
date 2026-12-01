@@ -1,9 +1,25 @@
-import { useCallback, useEffect, useState } from "react";
-import { loadMe, type Me } from "@/lib/identity";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { preparedIdentityId, loadMe, type Me } from "@/lib/identity";
+let snapshot: Me | null = null;
+const listeners = new Set<() => void>();
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  window.addEventListener("mrbchess:identity-ready", listener);
+  return () => { listeners.delete(listener); window.removeEventListener("mrbchess:identity-ready", listener); };
+};
+const getSnapshot = () => snapshot?.id === preparedIdentityId() ? snapshot : null;
+const getServerSnapshot = () => null;
 export function useMe() {
-  const [me, setMe] = useState<Me | null>(null);
+  const me = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const [failed, setFailed] = useState(false);
-  const reload = useCallback((fresh = false) => { loadMe(fresh).then(setMe).catch(() => setFailed(true)); }, []);
+  const reload = useCallback((fresh = false) => {
+    loadMe(fresh).then((next) => {
+      if (next.id !== preparedIdentityId()) return;
+      snapshot = next;
+      setFailed(false);
+      listeners.forEach((listener) => listener());
+    }).catch(() => setFailed(true));
+  }, []);
   useEffect(() => reload(), [reload]);
   return { me, failed, reload };
 }
