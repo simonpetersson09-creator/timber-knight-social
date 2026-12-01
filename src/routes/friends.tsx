@@ -2,8 +2,9 @@ import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
-import { Check, Copy, Share2, X, UserPlus, ScanLine } from "lucide-react";
+import { Check, Copy, Share2, X, UserPlus, ScanLine, MoreHorizontal, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuTrigger, DropdownMenuContent, DropdownMenuItem } from "@/components/ui/dropdown-menu";
 import { Modal } from "@/components/Modal";
 import { QrScanner } from "@/components/QrScanner";
 import { toast } from "sonner";
@@ -114,7 +115,10 @@ function FriendsPage() {
         {cachedRows !== null && friends.length === 0 && <p className="py-2 text-center text-sm text-muted-foreground">{t("noFriends")}</p>}
         {friends.map((r) => <PlayerRow key={r.id} r={r} showStats>
           <Button size="sm" className="friend-invite-btn" disabled={actionBusy !== null} onClick={() => void invite(r.player.id)}><span>{t("inviteFriend")}</span></Button>
-          <Button variant="ghost" size="icon" className="icon-btn" disabled={actionBusy !== null} aria-label={t("remove")} onClick={() => { if (confirm(`${t("remove")} ${displayName(r.player)}?`)) void act(r.id, "remove"); }}><X className="size-4" /></Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild><Button variant="ghost" size="icon" className="friend-menu-btn" disabled={actionBusy !== null} aria-label={`${displayName(r.player)} · ${t("friends")}`}><MoreHorizontal className="size-5" /></Button></DropdownMenuTrigger>
+            <DropdownMenuContent align="end"><DropdownMenuItem className="text-destructive" onSelect={() => { if (confirm(`${t("remove")} ${displayName(r.player)}?`)) void act(r.id, "remove"); }}><Trash2 />{t("remove")}</DropdownMenuItem></DropdownMenuContent>
+          </DropdownMenu>
         </PlayerRow>)}
       </Section>
       <Modal open={adding} title={t("addFriend")} onClose={() => setAdding(false)}>
@@ -172,28 +176,32 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function PlayerRow({ r, showStats, children }: { r: Row; showStats?: boolean; children: React.ReactNode }) {
   const { t } = useI18n();
   const on = isOnline(r.player.last_seen);
-  const games = r.stats.w + r.stats.l + r.stats.d;
+  if (showStats) return (
+    <div className="friend-row" data-card="true">
+      <div className="friend-card-profile">
+        <span className="friend-avatar"><PlayerAvatar avatar={r.player.avatar} /><span className="status-dot" data-on={on} /></span>
+        <div className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-normal">{displayName(r.player)} {r.player.country && flagOf(r.player.country)}</span>
+          <span className="friend-card-meta">{t("rating")} <span className="text-primary tabular-nums">{Math.round(r.player.rating)}</span><span aria-hidden="true"> · </span>{on ? t("online") : t("offline")}</span>
+        </div>
+      </div>
+      <div className="friend-card-results">
+        {[{ label: t("wins"), value: r.stats.w }, { label: t("losses"), value: r.stats.l }, { label: t("draws"), value: r.stats.d }].map(({ label, value }) => (
+          <div key={label}><span className="friend-result-value">{value}</span><span className="friend-result-label">{label}</span></div>
+        ))}
+      </div>
+      <div className="friend-card-actions">{children}</div>
+    </div>
+  );
   return (
-    <div className="friend-row" data-card={showStats ? "true" : undefined}>
+    <div className="friend-row">
       <span className="friend-avatar"><PlayerAvatar avatar={r.player.avatar} /><span className="status-dot" data-on={on} /></span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-bold">{displayName(r.player)} {r.player.country && flagOf(r.player.country)}</span>
         <span className="block text-[10px] leading-snug text-muted-foreground">
-          {showStats ? `${on ? t("online") : t("offline")} · ${t("played")}: ${games}` : on ? t("online") : t("offline")}
-          {showStats && games > 0 && (() => {
-            const pct = Math.round((Math.abs(r.stats.w - r.stats.l) / games) * 100);
-            const name = displayName(r.player);
-            const cls = r.stats.w > r.stats.l ? "friend-cmp-up" : r.stats.l > r.stats.w ? "friend-cmp-down" : "";
-            const text = r.stats.w > r.stats.l ? t("friendComparisonAhead", { pct, name }) : r.stats.l > r.stats.w ? t("friendComparisonBehind", { pct, name }) : t("friendComparisonEven");
-            return <span className={`block ${cls}`}>{text}</span>;
-          })()}
+          {on ? t("online") : t("offline")}
         </span>
       </span>
-      {showStats && (
-        <span className="friend-score" data-trend={r.stats.w > r.stats.l ? "up" : r.stats.l > r.stats.w ? "down" : "even"}>
-          {r.stats.w}–{r.stats.l}{r.stats.d > 0 && <span className="text-[10px] text-muted-foreground"> +{r.stats.d}</span>}
-        </span>
-      )}
       {children}
     </div>
   );
