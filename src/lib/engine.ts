@@ -51,7 +51,7 @@ function search(game: Chess, depth: number, alpha: number, beta: number, max: bo
 }
 
 export const LOCAL_LEVEL_CFG: Record<Level, { depth: number; random: number; ms: number }> = {
-  beginner: { depth: 2, random: 0.25, ms: 400 },
+  beginner: { depth: 2, random: 0.10, ms: 400 },
   easy: { depth: 1, random: 0.15, ms: 500 },
   medium: { depth: 2, random: 0, ms: 1500 },
   hard: { depth: 3, random: 0, ms: 2500 },
@@ -63,6 +63,12 @@ export function bestMove(fen: string, level: Level): Move | null {
   const game = new Chess(fen);
   const moves = order(game.moves({ verbose: true }));
   if (!moves.length) return null;
+  // Even a beginner should take an immediate mate instead of throwing it away
+  // through the deliberately weaker random branch.
+  if (level === "beginner") {
+    const mate = moves.find((move) => move.san.endsWith("#"));
+    if (mate) return mate;
+  }
   const cfg = LOCAL_LEVEL_CFG[level];
   if (Math.random() < cfg.random) return moves[Math.floor(Math.random() * moves.length)] ?? null;
   const max = game.turn() === "w";

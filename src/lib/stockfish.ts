@@ -4,7 +4,7 @@ import type { Level } from "./engine";
 
 /** UCI settings per level. Beginner stays on the light local engine (see engine.ts). */
 export const SF_CFG: Partial<Record<Level, { options: Record<string, string | number>; movetime: number; depth?: number }>> = {
-  medium: { options: { "Skill Level": 20, UCI_LimitStrength: "true", UCI_Elo: 1400 }, movetime: 350 },
+  medium: { options: { "Skill Level": 20, UCI_LimitStrength: "true", UCI_Elo: 1400 }, movetime: 900 },
   hard: { options: { "Skill Level": 20, UCI_LimitStrength: "true", UCI_Elo: 1900 }, movetime: 650 },
   expert: { options: { "Skill Level": 17, UCI_LimitStrength: "false" }, movetime: 1200 },
   master: { options: { "Skill Level": 20, UCI_LimitStrength: "false" }, movetime: 15000, depth: 20 },

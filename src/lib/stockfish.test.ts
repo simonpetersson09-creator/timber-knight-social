@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { SF_CFG } from "./stockfish";
-import { LOCAL_LEVEL_CFG } from "./engine";
+import { bestMove, LOCAL_LEVEL_CFG } from "./engine";
+import { Chess } from "chess.js";
 
 describe("computer levels", () => {
   it("Proffs plays at full Stockfish strength", () => {
@@ -15,7 +16,21 @@ describe("computer levels", () => {
   });
   it("Nybörjare looks one reply ahead and makes fewer random moves", () => {
     expect(LOCAL_LEVEL_CFG.beginner.depth).toBe(2);
-    expect(LOCAL_LEVEL_CFG.beginner.random).toBe(0.25);
+    expect(LOCAL_LEVEL_CFG.beginner.random).toBe(0.10);
+  });
+  it("Nybörjare never skips mate in one even when randomness would trigger", () => {
+    const random = vi.spyOn(Math, "random").mockReturnValue(0);
+    try {
+      const game = new Chess("7k/5Q2/6K1/8/8/8/8/8 w - - 0 1");
+      const move = bestMove(game.fen(), "beginner");
+      if (!move) throw new Error("Expected a legal move");
+      game.move(move);
+      expect(game.isCheckmate()).toBe(true);
+    } finally { random.mockRestore(); }
+  });
+  it("Medel gets 900 ms to search without changing its 1400 rating target", () => {
+    expect(SF_CFG.medium?.movetime).toBe(900);
+    expect(SF_CFG.medium?.options["UCI_Elo"]).toBe(1400);
   });
   it("Medel plays around 1400 and Svår around 1900 rating", () => {
     expect(SF_CFG.medium?.options).toMatchObject({ UCI_LimitStrength: "true", UCI_Elo: 1400 });
