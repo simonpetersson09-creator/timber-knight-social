@@ -349,8 +349,20 @@ function Play() {
     } else setAsk("draw");
   }
 
+  /** Ends the game on time when the mover's clock already ran out, so later actions cannot override it. */
+  function timedOut() {
+    const s = savedRef.current;
+    if (!s?.times) return false;
+    const c = game.turn();
+    if (remaining(c) > 0) return false;
+    persist({ ...s.times, [c]: 0 });
+    finish({ winner: timeoutWinner(game, c), reason: "timeout" });
+    return true;
+  }
+
   function resign() {
     setAsk(null);
+    if (timedOut()) return;
     const loser = vsAi ? human : game.turn();
     finish({ winner: otherColor(loser), reason: "resigned" });
   }
@@ -499,7 +511,7 @@ function Play() {
         <p className="mb-4 text-center font-semibold">{t("drawOffer", { side: nameOf(game.turn()) })}</p>
         <div className="flex gap-2">
           <button className="action-btn action-ghost" onClick={() => { setAsk(null); showNotice(t("drawDeclined")); }}>{t("decline")}</button>
-          <button className="action-btn action-gold" onClick={() => { setAsk(null); finish({ winner: null, reason: "draw" }); }}>{t("accept")}</button>
+          <button className="action-btn action-gold" onClick={() => { setAsk(null); if (!timedOut()) finish({ winner: null, reason: "draw" }); }}>{t("accept")}</button>
         </div>
       </Modal>
 

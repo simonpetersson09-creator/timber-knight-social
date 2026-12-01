@@ -327,6 +327,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
   useEffect(() => {
     if (g?.status !== "finished" || endHandled.current) return;
     endHandled.current = true;
+    setPromo(null);
     const won = g.result !== "d" && g.result === myColor;
     recordResult(g.id, g.result === "d" ? "draw" : won ? "win" : "loss", null, onlineGameCountsForStats(g), "online");
     void loadMe(true).catch(() => {}); // refresh the cached rating shown on home

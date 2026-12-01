@@ -103,7 +103,7 @@ export const cancelGame = createServerFn({ method: "POST" })
     const { data: g } = await a.from("games").select("id, status, host, invitee, white, black").eq("id", data.gameId).maybeSingle();
     if (!g) return { ok: true };
     if (!canCloseOnlineGame(g, me)) return { ok: false };
-    const { error } = await a.from("games").delete().eq("id", g.id).in("status", ["waiting", "active"]);
+    const { error } = await a.from("games").delete().eq("id", g.id).eq("status", g.status).in("status", ["waiting", "active"]);
     if (error) throw new Error("game_close_failed");
     const { data: remaining } = await a.from("games").select("id").eq("id", g.id).in("status", ["waiting", "active"]).maybeSingle();
     return { ok: !remaining };
