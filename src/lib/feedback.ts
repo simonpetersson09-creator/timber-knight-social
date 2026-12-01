@@ -42,13 +42,14 @@ export function feedback(kind: Fx) {
       if (kind === "win" || kind === "lose" || kind === "draw") {
         await Haptics.notification({ type: kind === "win" ? NotificationType.Success : kind === "lose" ? NotificationType.Error : NotificationType.Warning });
       } else {
-        await Haptics.impact({ style: kind === "capture" ? ImpactStyle.Medium : kind === "check" ? ImpactStyle.Heavy : ImpactStyle.Light });
+        // A single subtle placement confirmation, also for captures and checks.
+        await Haptics.impact({ style: ImpactStyle.Light });
       }
     }).catch(() => {});
     return;
   }
   if ("vibrate" in navigator) {
-    const p = { move: 12, capture: [18, 30, 18], check: [25, 40, 25], win: [40, 60, 40, 60, 80], lose: 120, draw: [30, 50, 30] }[kind];
+    const p = { move: 12, capture: 12, check: 12, win: [40, 60, 40, 60, 80], lose: 120, draw: [30, 50, 30] }[kind];
     try { navigator.vibrate(p); } catch { /* ignore */ }
   }
 }

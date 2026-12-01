@@ -1,5 +1,9 @@
 # Mr B Chess – roadmap (från genomgång av Yatzy, Ludo, Sudoku, Ord)
 
+## Diskret vibration och skärmkontroll 1 december
+- [x] En lätt bekräftelse vid pjäsplacering, även slag och schack; vibrationsvalet bevarat. 12 riktade tester godkända och e2–e4 med datorrespons verifierat i spelvyn.
+- [x] 168 färdigladdade sid-/storleks-/språkprov (sju sidor, sv/en/de/fr/es/ja, 320/393/834/1194 px) utan sidfel eller sidöverflöde. Textvarning för startkortets Stäng var falskt positiv p.g.a. versaler; visuellt verifierat. Vän-/online-/statistikvyer utan laddade privata data verifierar inte fyllda tillstånd; faktisk vibrationskänsla och alla enheter kräver fysisk provning.
+
 ## Stockfish-omstart 1 december
 - [x] Starta om motorn en gång vid start-/sökfel med oförändrad position och nivå, utan återstart vid avsiktligt avbrott
 - [x] 18 tester godkända för omstart, bestående fel och avbruten sökning; framkallat motorfel i spelvyn gav Stockfish-drag efter omstart med bibehållen 1900-inställning och inga sidfel. GPLv3-underlaget har fortfarande ej verifierad exakt byggproveniens; fysisk telefon ej provad.
