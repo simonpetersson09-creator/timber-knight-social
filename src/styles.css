@@ -593,4 +593,4 @@ body { overscroll-behavior-y: contain; }
 /* Move hints (style B): muted gold selection, dark translucent dots and capture rings. */
 .sq-selected::before { background: oklch(0.82 0.12 84 / 50%); }
 .hint-dot { width: 30%; height: 30%; background: oklch(0.2 0.02 50 / 38%); box-shadow: none; }
-.hint-capture { inset: 0; border: 0; border-radius: 0; box-shadow: none; background: radial-gradient(transparent 62%, oklch(0.2 0.02 50 / 40%) 63%); }
+.hint-capture { inset: 0; border: 0; border-radius: 0; box-shadow: none; background: radial-gradient(circle closest-side, transparent 82%, oklch(0.2 0.02 50 / 40%) 84%, oklch(0.2 0.02 50 / 40%) 100%, transparent 100%); }
