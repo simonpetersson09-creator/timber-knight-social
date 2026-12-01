@@ -232,7 +232,7 @@ function Play() {
     else feedback(m.captured ? "capture" : "move");
   }, [game, persist, finish, t]);
 
-  useEffect(() => { if (saved?.mode === "ai" && saved.level !== "beginner") preloadStockfish(); }, [saved?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (saved?.mode === "ai") preloadStockfish(); }, [saved?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Computer move
   useEffect(() => {

@@ -18,7 +18,7 @@ describe("computer levels", () => {
       expect(game.pgn()).toBe(before);
     } finally { local.mockRestore(); vi.unstubAllGlobals(); }
   });
-  it("beginner still plays locally without Stockfish", async () => {
+  it("beginner falls back to local play without Stockfish", async () => {
     vi.stubGlobal("Worker", undefined);
     try {
       const game = new Chess(); game.move("e4");
@@ -35,8 +35,8 @@ describe("computer levels", () => {
     expect(SF_CFG.master?.depth).toBe(20);
   });
   it("each level is stronger than the one below", () => {
-    const elo = (l: "medium" | "hard") => Number(SF_CFG[l]?.options["UCI_Elo"]);
-    expect(elo("medium")).toBeLessThan(elo("hard"));
+    expect(SF_CFG.beginner!.pick!.maxLoss).toBeGreaterThan(SF_CFG.medium!.pick!.maxLoss);
+    expect(SF_CFG.beginner!.depth!).toBeLessThan(SF_CFG.medium!.depth!);
     expect(SF_CFG.hard?.options["UCI_LimitStrength"]).toBe("true");
   });
   it("Nybörjare looks one reply ahead and makes fewer random moves", () => {
@@ -100,12 +100,7 @@ describe("computer levels", () => {
     expect(LOCAL_LEVEL_CFG.hard.ms).toBe(2500);
     expect(LOCAL_LEVEL_CFG.master.ms).toBe(5000);
   });
-  it("Medel gets 900 ms to search without changing its 1400 rating target", () => {
-    expect(SF_CFG.medium?.movetime).toBe(900);
-    expect(SF_CFG.medium?.options["UCI_Elo"]).toBe(1400);
-  });
-  it("Medel plays around 1400 and Svår around 1900 rating", () => {
-    expect(SF_CFG.medium?.options).toMatchObject({ UCI_LimitStrength: "true", UCI_Elo: 1400 });
+  it("Svår plays around 1900 rating", () => {
     expect(SF_CFG.hard?.options).toMatchObject({ UCI_LimitStrength: "true", UCI_Elo: 1900 });
   });
   it("terminates a timed-out search and reboots cleanly for the next move", async () => {
@@ -214,5 +209,23 @@ describe("computer levels", () => {
     } finally {
       vi.useRealTimers(); vi.unstubAllGlobals(); vi.resetModules();
     }
+  });
+});
+
+import { pickCandidate, parseInfo } from "./stockfish";
+describe("Nybörjare/Medel blunder guard", () => {
+  const cands = [{ move: "a", cp: 50 }, { move: "b", cp: 0 }, { move: "c", cp: -400 }];
+  it("never picks a move losing more than maxLoss", () => {
+    for (let r = 0; r < 1; r += 0.01) expect(pickCandidate(cands, 170, 70, () => r)).not.toBe("c");
+  });
+  it("Medel only allows small inaccuracies", () => {
+    for (let r = 0; r < 1; r += 0.01) expect(["a", "b"]).toContain(pickCandidate([{ move: "a", cp: 50 }, { move: "b", cp: 10 }, { move: "c", cp: -60 }], SF_CFG.medium!.pick!.maxLoss, 25, () => r));
+  });
+  it("always takes a forced mate", () => {
+    expect(pickCandidate([{ move: "x", cp: 10 }, { move: "m", cp: 99999 }], 170, 70, () => 0)).toBe("m");
+  });
+  it("parses multipv info lines", () => {
+    expect(parseInfo("info depth 8 seldepth 10 multipv 2 score cp -34 nodes 100 pv e2e4 e7e5")).toEqual({ idx: 2, cand: { move: "e2e4", cp: -34 } });
+    expect(parseInfo("info depth 8 multipv 1 score mate 2 pv d1h5")?.cand.cp).toBe(99998);
   });
 });

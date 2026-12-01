@@ -3,13 +3,44 @@ import wasm from "@/assets/stockfish-wasm.asset.json";
 import { bestMove, type Level } from "./engine";
 import { reportError } from "./report";
 
-/** UCI settings per level. Beginner stays on the light local engine (see engine.ts). */
-export const SF_CFG: Partial<Record<Level, { options: Record<string, string | number>; movetime: number; depth?: number }>> = {
-  medium: { options: { "Skill Level": 20, UCI_LimitStrength: "true", UCI_Elo: 1400 }, movetime: 900 },
-  hard: { options: { "Skill Level": 20, UCI_LimitStrength: "true", UCI_Elo: 1900 }, movetime: 650 },
-  expert: { options: { "Skill Level": 17, UCI_LimitStrength: "false" }, movetime: 1200 },
-  master: { options: { "Skill Level": 20, UCI_LimitStrength: "false" }, movetime: 15000, depth: 20 },
+/**
+ * UCI settings per level. Beginner and Medium search several candidate lines (MultiPV)
+ * at full strength and pick among the near-best ones, so they make human-sized
+ * inaccuracies but never deliberate blunders. `maxLoss` is in centipawns.
+ */
+export const SF_CFG: Partial<Record<Level, { options: Record<string, string | number>; movetime: number; depth?: number; pick?: { maxLoss: number; spread: number } }>> = {
+  beginner: { options: { "Skill Level": 20, UCI_LimitStrength: "false", MultiPV: 6 }, movetime: 400, depth: 5, pick: { maxLoss: 170, spread: 70 } },
+  medium: { options: { "Skill Level": 20, UCI_LimitStrength: "false", MultiPV: 4 }, movetime: 800, depth: 10, pick: { maxLoss: 60, spread: 25 } },
+  hard: { options: { "Skill Level": 20, UCI_LimitStrength: "true", UCI_Elo: 1900, MultiPV: 1 }, movetime: 650 },
+  expert: { options: { "Skill Level": 17, UCI_LimitStrength: "false", MultiPV: 1 }, movetime: 1200 },
+  master: { options: { "Skill Level": 20, UCI_LimitStrength: "false", MultiPV: 1 }, movetime: 15000, depth: 20 },
 };
+
+export type Candidate = { move: string; cp: number };
+
+/**
+ * Choose among engine candidates: never a move losing more than maxLoss versus the best,
+ * a forced mate is always taken, and better moves are exponentially more likely.
+ */
+export function pickCandidate(cands: Candidate[], maxLoss: number, spread: number, rand: () => number = Math.random): string | null {
+  if (!cands.length) return null;
+  const best = Math.max(...cands.map((c) => c.cp));
+  if (best >= 50000) return cands.find((c) => c.cp === best)!.move;
+  const ok = cands.filter((c) => best - c.cp <= maxLoss);
+  const weights = ok.map((c) => Math.exp(-(best - c.cp) / spread));
+  let r = rand() * weights.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < ok.length; i++) { r -= weights[i]!; if (r <= 0) return ok[i]!.move; }
+  return ok[ok.length - 1]!.move;
+}
+
+/** Parse a UCI "info ... multipv N score cp|mate X ... pv MOVE" line. */
+export function parseInfo(line: string): { idx: number; cand: Candidate } | null {
+  const m = /\bmultipv (\d+)\b.*?\bscore (cp|mate) (-?\d+)\b.*?\bpv (\S+)/.exec(line);
+  if (!m || / (lower|upper)bound/.test(line)) return null;
+  const v = Number(m[3]);
+  const cp = m[2] === "mate" ? (v > 0 ? 100000 - v : -100000 - v) : v;
+  return { idx: Number(m[1]), cand: { move: m[4]!, cp } };
+}
 
 let worker: Worker | null = null;
 let ready: Promise<Worker> | null = null;
@@ -79,11 +110,14 @@ export function stockfishPosition(game: Chess): string {
 
 /** A failed rated engine must never silently substitute a weaker opponent. */
 export async function computerMove(game: Chess, level: Level): Promise<{ from: string; to: string; promotion?: string } | null> {
-  if (level === "beginner") {
+  const local = () => {
     const move = bestMove(game.fen(), level);
     return move ? { from: move.from, to: move.to, ...(move.promotion ? { promotion: move.promotion } : {}) } : null;
-  }
+  };
+  // Beginner is unrated-strength-sensitive enough to fall back to the safe local engine.
+  if (level === "beginner" && typeof Worker === "undefined") return local();
   const uci = await stockfishMove(game, level);
+  if (!uci && level === "beginner") return local();
   if (!uci) return null;
   const move = { from: uci.slice(0, 2), to: uci.slice(2, 4), ...(uci[4] ? { promotion: uci[4] } : {}) };
   try { new Chess(game.fen()).move(move); } catch {
@@ -127,10 +161,17 @@ export function stockfishMove(position: string | Chess, level: Level): Promise<s
       const timer = setTimeout(() => fail(new Error("search timeout")), cfg.movetime + 4000);
       activeCancel = cancel;
       w.onerror = fail;
+      const cands = new Map<number, Candidate>();
       w.onmessage = (event) => {
         const line = String(event.data);
+        if (cfg.pick && line.startsWith("info")) {
+          const info = parseInfo(line);
+          if (info) cands.set(info.idx, info.cand);
+          return;
+        }
         if (!line.startsWith("bestmove")) return;
-        const move = line.split(" ")[1];
+        const engineBest = line.split(" ")[1];
+        const move = cfg.pick && engineBest && engineBest !== "(none)" ? (pickCandidate([...cands.values()], cfg.pick.maxLoss, cfg.pick.spread) ?? engineBest) : engineBest;
         if (!move || move === "(none)") reportError("computer_engine_no_move", `level=${level}`);
         finish(move && move !== "(none)" ? move : null, !move || move === "(none)");
       };
