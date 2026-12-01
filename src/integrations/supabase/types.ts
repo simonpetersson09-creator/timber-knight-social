@@ -110,6 +110,7 @@ export type Database = {
       }
       computer_ratings: {
         Row: {
+          counts: boolean
           created_at: string
           delta: number
           event_id: string
@@ -118,6 +119,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          counts?: boolean
           created_at?: string
           delta: number
           event_id: string
@@ -125,6 +127,7 @@ export type Database = {
           score?: number | null
         }
         Update: {
+          counts?: boolean
           created_at?: string
           delta?: number
           event_id?: string
@@ -648,6 +651,20 @@ export type Database = {
       rate_chess_computer: {
         Args: {
           p_bot: number
+          p_event: string
+          p_player: string
+          p_score: number
+        }
+        Returns: {
+          delta: number
+          games: number
+          rating: number
+        }[]
+      }
+      rate_chess_computer_finished: {
+        Args: {
+          p_bot: number
+          p_counts: boolean
           p_event: string
           p_player: string
           p_score: number
