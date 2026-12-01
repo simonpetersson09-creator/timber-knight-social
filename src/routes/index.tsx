@@ -343,11 +343,10 @@ function GameCard({ g, onDelete }: { g: SavedGame; onDelete: () => void }) {
   const { t } = useI18n();
   const yours = turnOf(g.pgn) === g.human;
   return (
-    <div className={`game-card card-saved-game ${yours ? "card-you" : "card-opp"}`}>
+    <div className={`game-card ${yours ? "card-you" : "card-opp"}`}>
       <Link to="/play" search={{ id: g.id }} className="card-link">
         <span className={`card-chip${yours ? " card-chip-light" : ""}`}><Cpu /></span>
         <span className="card-body"><span className="card-name">{t("computer")} · {t(g.level)}</span>
-          <span className="card-sub"><Clock className="size-2.5" />{g.clock ? clockLabel(g.clock) : t("noClock")}</span>
           <MoveDeadline expiresAt={new Date(g.updatedAt + SAVED_GAME_TTL_MS).toISOString()} hint={t("savedGameExpires")} icon={Hourglass} /></span>
         <span className={yours ? "card-pill card-pill-action animate-pulse" : "card-pill"}>{yours ? t("yourTurn") : t("computerTurn")}</span>
       </Link>
