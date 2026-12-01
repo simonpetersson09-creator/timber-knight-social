@@ -409,7 +409,8 @@ function Play() {
     return `${t("checkmate")} – ${t("sideWins", { side: winnerName })}`;
   }
   const title = !result ? "" : vsAi
-    ? result.winner === null ? t("draw") : result.winner === human ? t("youWon") : t("youLost")
+    ? result.reason === "resigned" ? t("resigned", { side: result.winner === human ? t("opponent") : t("you") })
+    : result.winner === null ? t("draw") : result.winner === human ? t("youWon") : t("youLost")
     : result.winner === null ? t("draw") : t("sideWins", { side: nameOf(result.winner) });
 
   const boardGame = gameAtPly(game, reviewPly);
