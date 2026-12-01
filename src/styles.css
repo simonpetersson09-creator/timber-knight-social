@@ -590,3 +590,7 @@ body { overscroll-behavior-y: contain; }
 .sq-checkmate::before { inset: 0; z-index: auto; border: 0; border-radius: 0; background: radial-gradient(circle at 50% 58%, oklch(0.56 0.26 27 / 100%) 0%, oklch(0.5 0.24 27 / 85%) 50%, oklch(0.45 0.2 27 / 55%) 100%); box-shadow: none; animation: checkmate-ring-in .45s ease-out both; }
 @keyframes check-glow { 50% { opacity: .85; } }
 .tray-result { pointer-events: auto; cursor: pointer; width: 100%; border: 0; background: transparent; }
+/* Move hints (style B): muted gold selection, dark translucent dots and capture rings. */
+.sq-selected::before { background: oklch(0.82 0.12 84 / 50%); }
+.hint-dot { width: 30%; height: 30%; background: oklch(0.2 0.02 50 / 38%); box-shadow: none; }
+.hint-capture { inset: 0; border: 0; border-radius: 0; box-shadow: none; background: radial-gradient(transparent 62%, oklch(0.2 0.02 50 / 40%) 63%); }

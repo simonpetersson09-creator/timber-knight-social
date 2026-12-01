@@ -516,7 +516,12 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
     <GameClock time={g.status === "active" && turn === c ? `${deadlineH}h` : "48h"} color={c}
       active={g.status === "active" && turn === c ? (c === myColor ? "you" : "opp") : undefined} />
   );
+  const title = g.end_reason === "resign"
+    ? t("resigned", { side: g.result === myColor ? t("opponent") : t("you") })
+    : g.result === "d" ? t("draw") : g.result === myColor ? t("youWon") : t("youLost");
   const turnLabel = (c: "w" | "b") => {
+    const resultTray = g.status === "finished" && !showResult ? (g.result === "w" || g.result === "b" ? g.result : myColor) : null;
+    if (resultTray === c) return <button type="button" className="tray-turn tray-result" data-owner={c} data-mine={c === myColor} onClick={() => setShowResult(true)}><span>{title}</span></button>;
     if (g.status !== "active" || turn !== c) return null;
     const pid = c === myColor ? me : oppId;
     const p = pid ? players[pid] : null;
@@ -524,9 +529,6 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
   };
   const myDrawOffers = myColor === "w" ? g.draw_offers_w : g.draw_offers_b;
   const reasonText = g.end_reason === "resign" ? t("resignNoStats") : g.end_reason === "timeout" && g.result !== "d" ? t("inactiveLoss") : g.end_reason === "checkmate" ? t("checkmate") : t("draw");
-  const title = g.end_reason === "resign"
-    ? t("resigned", { side: g.result === myColor ? t("opponent") : t("you") })
-    : g.result === "d" ? t("draw") : g.result === myColor ? t("youWon") : t("youLost");
   const status = g.status === "finished" ? title : game.inCheck() ? t("check") : myTurn ? t("yourTurn") : t("opponentTurn");
   const boardGame = gameAtPly(game, reviewPly);
   const reviewing = reviewPly !== null;
@@ -550,7 +552,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
       </div>
       <div className="play-side">
         <MoveHistory game={game} reviewPly={reviewPly} onReview={setReviewPly} />
-        <div className="game-status">{status}</div>
+        {g.status !== "finished" && <div className="game-status">{status}</div>}
         {g.draw_offer && g.draw_offer !== myColor && g.status === "active" && (
           <div className="panel flex flex-col gap-2 p-3 text-center">
             <p className="font-semibold">{t("drawOffer", { side: opp ? displayName(opp) : "" })}</p>
@@ -560,11 +562,14 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
             </div>
           </div>
         )}
-        <div className="game-actions">
+        {g.status === "finished" ? (
+          <div className="game-actions" style={{ gridTemplateColumns: "1fr" }}>
+            <Button variant="ghost" disabled={leavingHome} onClick={() => void goHome()} className="game-action-button">{t("home")}</Button>
+          </div>
+        ) : <div className="game-actions">
           <Button variant="ghost" onClick={() => setAsk("offerDraw")} disabled={g.status !== "active" || actionPending || game.history().length < 2 || !!g.draw_offer || myDrawOffers >= MAX_DRAW_OFFERS} className="game-action-button game-action-draw"><Handshake className="size-4" /> {t("offerDraw")}</Button>
           <Button variant="ghost" onClick={() => setAsk("resign")} disabled={g.status !== "active" || actionPending} className="game-action-button game-action-resign"><Flag className="size-4" /> {t("resign")}</Button>
-        </div>
-        {g.status === "finished" && !showResult && <button className="action-btn action-gold" disabled={leavingHome} onClick={() => void goHome()}>{t("home")}</button>}
+        </div>}
         {chat.length > 0 && (
           <div className="game-chat-history max-h-16 overflow-y-auto text-xs">
             {chat.slice(-6).map((c) => <p key={c.id}><b>{c.player === me ? t("you") : opp ? displayName(opp) : ""}:</b> {t(CHAT[c.phrase] ?? "chat0")}</p>)}
