@@ -1,5 +1,11 @@
 # Mr B Chess – roadmap (från genomgång av Yatzy, Ludo, Sudoku, Ord)
 
+## Kompletterad felloggning 1 december
+- [x] Motorfel och hanterade fel i profil-, vän-, statistik- och onlineflöden rapporteras; avsiktliga avbrott och normala utgångna inbjudningar räknas inte som fel
+- [x] Fel sparar ursprunglig tid, sida, språk och app-/webbversion; känsliga uppgifter filtreras före lokal lagring, på servern och vid adminläsning av äldre rapporter
+- [x] 371 tester godkända; verkligt framkallat profilfel och motorreservspel verifierade i appen, offlinekö levererad och återläst på servern med bibehållen feltid; direkt serverprov verifierade sekretessfilter; spelregler och adminbehörigheter oförändrade
+- [x] Native-version hämtas från installerad app när tillgänglig; fysisk telefon ej provad och äldre skal kan ge okänd version
+
 ## Översättningskontroll 1 december
 - [x] Granska alla 40 språk för saknade texter och felaktiga namn-/sifferplatshållare
 - [x] Rätta äldre färgbeskrivningar, lobbyns giltighetstid och svenska/engelska bannerhänvisningar; rätta turtext för Du och svenska namn som slutar på s/x/z

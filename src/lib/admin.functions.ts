@@ -6,6 +6,7 @@ import { buildRetention } from "./admin-retention";
 import { ADMIN_SESSION_SECONDS, isAdminSession, type AdminSession } from "./admin-session";
 import { verifyHubToken } from "./admin-hub";
 import { db, enforceAbuseLimit, requestSubject } from "./server/core";
+import { sanitizeDiagnosticDetail } from "./diagnostics";
 
 function sessionConfig() {
   const password = process.env["ADMIN_SESSION_SECRET"];
@@ -97,7 +98,7 @@ export const adminStats = createServerFn({ method: "POST" })
     for (let from = 0; ; from += 1000) {
       const { data: rows, error } = await a.from("client_events").select("player, kind, name, platform, detail, created_at").in("platform", ["ios", "android"]).gte("created_at", eventSince).order("created_at", { ascending: false }).order("id").range(from, from + 999);
       if (error) throw new Error("event_stats_failed");
-      collected.push(...(rows ?? []));
+      collected.push(...(rows ?? []).map((event) => ({ ...event, detail: event.detail === null ? null : sanitizeDiagnosticDetail(event.detail) })));
       if (!rows || rows.length < 1000) break;
     }
     const events = collected.filter(isAdminVisibleEvent);

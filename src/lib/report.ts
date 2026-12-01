@@ -1,6 +1,7 @@
 import { reportEvent } from "./players.functions";
 import { getCred, loadMe } from "./identity";
 import { allowsGameplayRuntime } from "./native";
+import { diagnosticDetail, diagnosticError, sanitizeDiagnosticDetail, sanitizeDiagnosticText } from "./diagnostics";
 
 type Event = { eventId: string; kind: "error" | "ad" | "play"; name: string; detail: string | null };
 const KEY = "mrbchess.reports.v1";
@@ -10,6 +11,11 @@ const MAX_PER_FLUSH = 100;
 let flushing = false;
 let reportingPaused = false;
 let reportGeneration = 0;
+let appInfo = { version: "unknown", build: "unknown" };
+
+export function setReportAppInfo(info: { version: string; build: string }) {
+  appInfo = { version: sanitizeDiagnosticText(info.version), build: sanitizeDiagnosticText(info.build) };
+}
 
 function isEvent(value: unknown): value is Event {
   if (!value || typeof value !== "object") return false;
@@ -23,8 +29,8 @@ function isEvent(value: unknown): value is Event {
 function queue(): Event[] {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(KEY) ?? "[]");
-    const events = Array.isArray(value) ? value.filter(isEvent) : [];
-    if (!Array.isArray(value) || events.length !== value.length) save(events);
+    const events = Array.isArray(value) ? value.filter(isEvent).map((event) => ({ ...event, name: sanitizeDiagnosticText(event.name), detail: event.detail === null ? null : sanitizeDiagnosticDetail(event.detail).slice(0, 2000) })) : [];
+    if (JSON.stringify(value) !== JSON.stringify(events)) save(events);
     return events;
   } catch { return []; }
 }
@@ -49,13 +55,28 @@ function save(events: Event[]) {
 }
 
 function enqueue(kind: Event["kind"], name: string, detail?: string) {
-  return save([...queue(), { eventId: crypto.randomUUID(), kind, name: name.slice(0, 80), detail: detail?.slice(0, 2000) ?? null }]);
+  const diagnostic = kind === "error" || (kind === "ad" && /(?:failed|unavailable|timeout|retry)/.test(name));
+  const safeDetail = diagnostic ? diagnosticDetail(detail ?? name, {
+    occurredAt: new Date().toISOString(),
+    route: typeof location === "undefined" ? "unknown" : location.pathname,
+    appVersion: appInfo.version,
+    nativeBuild: appInfo.build,
+    webBuild: import.meta.env["VITE_CHESS_BUILD"] ?? "development",
+    language: typeof document === "undefined" ? "unknown" : document.documentElement.lang,
+  }) : detail === undefined ? null : sanitizeDiagnosticDetail(detail).slice(0, 2000);
+  return save([...queue(), { eventId: crypto.randomUUID(), kind, name: sanitizeDiagnosticText(name).slice(0, 80), detail: safeDetail }]);
 }
 
 /** Durable, bounded delivery queue. IDs stay the same during retries so reports count once. */
 export function report(kind: Event["kind"], name: string, detail?: string) {
   if (reportingPaused || !allowsGameplayRuntime()) return;
   if (enqueue(kind, name, detail)) void flushReports();
+}
+
+/** Never let telemetry failure interrupt the operation or its existing recovery UI. */
+export function reportError(name: string, error: unknown) {
+  if (error instanceof Error && error.name === "AbortError") return;
+  try { report("error", name, diagnosticError(error)); } catch { /* diagnostics are best effort */ }
 }
 
 /** Stops in-memory retries from recreating deleted telemetry during local cleanup. */

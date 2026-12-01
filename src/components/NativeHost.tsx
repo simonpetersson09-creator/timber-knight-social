@@ -8,7 +8,7 @@ import {
 } from "@/lib/ads";
 import { resumePush } from "@/lib/push";
 import { adForegroundActive } from "@/lib/ad-rules";
-import { flushReports, report } from "@/lib/report";
+import { flushReports, report, reportError, setReportAppInfo } from "@/lib/report";
 import { loadMe } from "@/lib/identity";
 import { flushPendingRatings } from "@/lib/pending-ratings";
 
@@ -40,8 +40,8 @@ export function NativeHost() {
     const heartbeat = setInterval(foreground, 60_000);
     window.addEventListener("online", foreground);
     document.addEventListener("visibilitychange", foreground);
-    const onErr = (e: ErrorEvent) => report("error", "app_uncaught_error", `${e.message || "error"}\n${e.filename}:${e.lineno}`);
-    const onRej = (e: PromiseRejectionEvent) => report("error", "app_unhandled_rejection", String((e.reason as Error)?.stack ?? e.reason));
+    const onErr = (e: ErrorEvent) => reportError("app_uncaught_error", e.error ?? `${e.message || "error"}\n${e.filename}:${e.lineno}`);
+    const onRej = (e: PromiseRejectionEvent) => reportError("app_unhandled_rejection", e.reason);
     window.addEventListener("error", onErr);
     window.addEventListener("unhandledrejection", onRej);
     return () => { clearInterval(heartbeat); window.removeEventListener("online", foreground); document.removeEventListener("visibilitychange", foreground); window.removeEventListener("error", onErr); window.removeEventListener("unhandledrejection", onRej); };
@@ -71,6 +71,7 @@ export function NativeHost() {
     document.addEventListener("visibilitychange", foregroundAds);
     let remove: (() => void) | undefined;
     void import("@capacitor/app").then(async ({ App }) => {
+      try { const info = await App.getInfo(); if (!disposed) setReportAppInfo({ version: info.version, build: info.build }); } catch { /* old shells may not supply app information */ }
       const listen = async (register: () => Promise<{ remove: () => void | Promise<void> }>) => {
         try { return await register(); } catch { return null; }
       };

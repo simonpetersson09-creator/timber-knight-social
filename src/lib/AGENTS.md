@@ -1,0 +1,2 @@
+- Error diagnostics use diagnostics.ts for browser/server scrubbing and store versioned context inside the existing event detail; this preserves old clients and avoids schema/permission changes.
+- reportError is best-effort and excludes deliberate AbortError cancellations; logging must never interrupt recovery or alter chess outcomes.

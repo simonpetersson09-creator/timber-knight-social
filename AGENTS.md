@@ -68,3 +68,4 @@ use the editor.
 - Non-sensitive page readbacks use identity-scoped session caches with SSR-safe external-store snapshots, and profiles share an in-memory snapshot; returning pages remain visible during refresh without caching credentials.
 - Shared MoveDeadline uses online expires_at or local last-move time; only moves reset expiry, and unrecorded completions survive cleanup.
 - OnlineStarter shares one start promise per intent to prevent duplicate games.
+- Diagnostics: see src/lib/AGENTS.md.

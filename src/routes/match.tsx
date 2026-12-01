@@ -31,7 +31,7 @@ import { celebrate, feedback } from "@/lib/feedback";
 import { hideSearchBanner, noteGameFinished, setGameplayActive, showPostMatchAd, showSearchBanner } from "@/lib/ads";
 import { onGameFinished } from "@/lib/rate";
 import { CLOCKS, createGame, recordResult } from "@/lib/storage";
-import { report, reportOnce } from "@/lib/report";
+import { report, reportOnce, reportError } from "@/lib/report";
 import { shareLink } from "@/lib/share";
 import { appLink } from "@/lib/app-server";
 import { createOnceTask } from "@/lib/once-task";
@@ -85,8 +85,8 @@ function Match() {
       const result = await abandonQuickMatch({ data: { ...getCred(), gameId: quickId } });
       if (result.status === "active") setQuickReady(true);
       else if (result.status === "expired") await navigate({ to: "/", replace: true });
-      else { quickCancelled.current = false; toast.error(t("error")); }
-    } catch { quickCancelled.current = false; toast.error(t("error")); }
+      else { reportError("quick_cancel_failed", "unexpected cancellation status"); quickCancelled.current = false; toast.error(t("error")); }
+    } catch (error) { reportError("quick_cancel_failed", error); quickCancelled.current = false; toast.error(t("error")); }
     finally { quickLeaving.current = false; }
   }, [quickId, navigate, t]);
 
@@ -126,6 +126,7 @@ function OnlineStarter({ spec, onCreated }: { spec: string; onCreated: (gameId: 
         return gameId;
     });
     void pending.then((gameId) => { if (alive) onCreated(gameId); }).catch((error: unknown) => {
+      if (alive && !(error instanceof Error && (error.message === "expired" || error.message === "notFound"))) reportError("online_start_failed", error);
       leave(error instanceof Error && (error.message === "expired" || error.message === "notFound") ? error.message : "error");
     });
     return () => { alive = false; };
@@ -149,14 +150,15 @@ function QuickStarter({ cancelled, onCreated }: { cancelled: { current: boolean 
       try {
         const result = await startOnce.current(() => quickMatch({ data: getCred() }));
         if (cancelled.current) {
-          void abandonQuickMatch({ data: { ...getCred(), gameId: result.id } }).catch(() => undefined);
+          void abandonQuickMatch({ data: { ...getCred(), gameId: result.id } }).catch((error: unknown) => reportError("quick_cleanup_failed", error));
           return;
         }
         if (!alive) return;
         report("play", "quick_match_search_started", JSON.stringify({ game: result.id, level, clock }));
         onCreated(result.id);
-      } catch {
+      } catch (error) {
         if (cancelled.current || !alive) return;
+        if (navigator.onLine) reportError("quick_search_failed", error);
         // No server means quick play cannot search online; keep the chosen computer game available offline.
         const local = createGame({ mode: "ai", level, human: "w", clock: CLOCKS[clock] ?? null });
         if (local) {
@@ -259,8 +261,9 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
         prevPgn.current = r.game.pgn;
       }
       setD(r);
-    } catch {
+    } catch (error) {
       if (!readGuard.accepts(ticket)) return;
+      reportError("online_game_read_failed", error);
       toast.error(t("error"));
       void navigate({ to: "/" });
     }
@@ -313,8 +316,9 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
           toast.error(t("maxSaved"));
           await navigate({ to: "/" });
         }
-      } catch {
+      } catch (error) {
         if (!readGuard.active || leavingRef.current) return;
+        reportError("quick_fallback_failed", error);
         fallbackStarted.current = false;
         toast.error(t("error"));
       }
@@ -374,7 +378,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
     try {
       const result = await shareLink("Mr B Chess", t("joinMe"), link);
       if (result === "copied") toast.success(t("shareCopied"));
-    } catch { toast.error(t("shareError")); }
+    } catch (error) { reportError("lobby_share_failed", error); toast.error(t("shareError")); }
     finally { setSharingLink(false); }
   }
 
@@ -384,9 +388,9 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
     setLeavingHome(true);
     try {
       const result = await cancelGame({ data: { ...getCred(), gameId: g.id } });
-      if (!result.ok) { toast.error(t("error")); return; }
+      if (!result.ok) { reportError("online_cancel_failed", "server rejected cancel"); toast.error(t("error")); return; }
       await navigate({ to: "/" });
-    } catch { toast.error(t("error")); }
+    } catch (error) { reportError("online_cancel_failed", error); toast.error(t("error")); }
     finally {
       leavingRef.current = false;
       setLeavingHome(false);
@@ -406,8 +410,8 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
           return;
         }
         if (result.status === "active") await load();
-        else toast.error(t("error"));
-      } catch { toast.error(t("error")); }
+        else { reportError("quick_cancel_failed", "unexpected cancellation status"); toast.error(t("error")); }
+      } catch (error) { reportError("quick_cancel_failed", error); toast.error(t("error")); }
       finally {
         leavingRef.current = false;
         quickCancelStarted.current = false;
@@ -466,7 +470,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
       setD((x) => (x ? { ...x } : x));
       feedback(game.inCheck() ? "check" : "move");
       notifyCheck();
-      const r = await makeMove({ data: { ...getCred(), gameId: id, from, to, ...(promotion ? { promotion } : {}) } }).catch(() => ({ ok: false }));
+      const r = await makeMove({ data: { ...getCred(), gameId: id, from, to, ...(promotion ? { promotion } : {}) } }).catch((error: unknown) => { if (readGuard.active) reportError("online_move_failed", error); return { ok: false }; });
       if (!readGuard.active) return;
       if (!r.ok) {
         game.reset();
@@ -494,8 +498,8 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
       if (action === "offerDraw") showNotice(t("drawOffered"));
       else if (action === "declineDraw") showNotice(t("drawDeclined"));
       void load();
-    } catch {
-      if (readGuard.active) toast.error(t("error"));
+    } catch (error) {
+      if (readGuard.active) { reportError("online_action_failed", error); toast.error(t("error")); }
     } finally { setActionPending(false); }
   }
   async function say(i: number) {
@@ -507,8 +511,8 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
       if (!readGuard.active) return;
       if (!result.ok) { toast.error(t("error")); return; }
       setBubble({ mine: true, text: t(CHAT[i] ?? "chat0") });
-    } catch {
-      if (readGuard.active) toast.error(t("error"));
+    } catch (error) {
+      if (readGuard.active) { reportError("online_chat_failed", error); toast.error(t("error")); }
     } finally { setActionPending(false); }
   }
 

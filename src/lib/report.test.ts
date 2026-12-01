@@ -3,7 +3,7 @@ const mocks = vi.hoisted(() => ({ send: vi.fn(), loadMe: vi.fn(async () => ({}))
 vi.mock("./players.functions", () => ({ reportEvent: mocks.send }));
 vi.mock("./identity", () => ({ loadMe: mocks.loadMe, getCred: () => ({ id: "device", secret: "device-secret" }) }));
 vi.mock("./native", () => ({ allowsGameplayRuntime: () => mocks.allowed }));
-import { report, reportOnce, flushReports } from "./report";
+import { report, reportError, reportOnce, flushReports, setReportAppInfo } from "./report";
 beforeEach(() => { localStorage.clear(); mocks.send.mockReset(); mocks.loadMe.mockClear(); mocks.allowed = true; });
 it("keeps failed reports and retries the same ID without duplicating delivery", async () => {
   mocks.send.mockRejectedValueOnce(new Error("offline"));
@@ -83,4 +83,32 @@ it("recovers from malformed queue and once-marker storage", () => {
     expect(JSON.parse(localStorage.getItem("mrbchess.reports.v1") ?? "[]")).toHaveLength(2);
     expect(JSON.parse(localStorage.getItem("mrbchess.report-once.v1") ?? "[]")).toEqual(["online-started:game-1"]);
   } finally { online.mockRestore(); }
+});
+
+it("persists original error time and safe context through offline retries", async () => {
+  const online = vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+  try {
+    setReportAppInfo({ version: "1.0", build: "12" });
+    reportError("profile_save_failed", new Error("password=test-password https://example.com/settings?secret=test-secret"));
+    const original = JSON.parse(localStorage.getItem("mrbchess.reports.v1") ?? "[]")[0];
+    const detail = JSON.parse(original.detail);
+    expect(detail.appVersion).toBe("1.0");
+    expect(detail.nativeBuild).toBe("12");
+    expect(Number.isFinite(Date.parse(detail.occurredAt))).toBe(true);
+    expect(typeof detail.route).toBe("string");
+    expect(original.detail).not.toContain("test-password");
+    expect(original.detail).not.toContain("test-secret");
+    mocks.send.mockResolvedValue({ ok: true });
+    online.mockReturnValue(true);
+    await flushReports();
+    expect(mocks.send.mock.calls[0]?.[0].data.detail).toBe(original.detail);
+    expect(mocks.send.mock.calls[0]?.[0].data.eventId).toBe(original.eventId);
+  } finally { online.mockRestore(); }
+});
+
+it("does not turn a normal abort into an error report", () => {
+  const error = new Error("cancelled");
+  error.name = "AbortError";
+  reportError("online_read_failed", error);
+  expect(localStorage.getItem("mrbchess.reports.v1")).toBeNull();
 });

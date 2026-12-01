@@ -10,7 +10,7 @@ import { useI18n } from "@/lib/i18n";
 import { getCred } from "@/lib/identity";
 import { createLobby, joinGame } from "@/lib/online.functions";
 import { askPushOnFirstOnline } from "@/lib/push";
-import { report } from "@/lib/report";
+import { report, reportError } from "@/lib/report";
 
 export const Route = createFileRoute("/online")({
   head: () => ({ meta: [
@@ -38,7 +38,7 @@ function FriendPlay() {
     setBusy(true);
     try {
       await navigate({ to: "/match", search: { id: kind === "join" ? `join:${code}` : "lobby" } });
-    } catch { toast.error(t("error")); } finally { setBusy(false); }
+    } catch (error) { reportError("online_start_navigation_failed", error); toast.error(t("error")); } finally { setBusy(false); }
   }
   const ready = code.length === 6;
   return <main className="page-screen online-page">

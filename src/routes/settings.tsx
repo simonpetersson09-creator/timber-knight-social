@@ -21,7 +21,7 @@ import { isNative } from "@/lib/native";
 import { PRIVACY_POLICY_URL } from "@/lib/legal-links";
 import { COUNTRIES, NAME_MAX, displayName, flagOf } from "@/lib/profile";
 import { photoToJpeg } from "@/lib/photo";
-import { report } from "@/lib/report";
+import { report, reportError } from "@/lib/report";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({ meta: [
@@ -68,9 +68,10 @@ function SettingsPage() {
     setBusy(true);
     try {
       const r = await updateProfile({ data: { ...getCred(), name, country: nextCountry } });
+      if (r.error === "failed") reportError("profile_save_failed", r.error);
       if (r.error) toast.error(t(r.error === "taken" ? "nameTaken" : r.error === "too_long" ? "nameTooLong" : "error"));
       else { setEditing(false); setCountry(nextCountry); reload(true); toast.success(t("saved")); }
-    } catch { toast.error(t("error")); } finally { setBusy(false); }
+    } catch (error) { reportError("profile_save_failed", error); toast.error(t("error")); } finally { setBusy(false); }
   }
   async function photo(file: File | null) {
     if (!me || busy) return;
@@ -79,7 +80,7 @@ function SettingsPage() {
       const jpeg = file ? await photoToJpeg(file) : null;
       const r = await saveProfilePhoto({ data: { ...getCred(), jpeg } });
       setAvatar(r.avatar); reload(true); toast.success(t("saved"));
-    } catch { toast.error(t("error")); } finally { setBusy(false); }
+    } catch (error) { reportError("profile_photo_failed", error); toast.error(t("error")); } finally { setBusy(false); }
   }
   async function toggleNotify(key: keyof typeof prefs, value: boolean) {
     if (notifyBusy) return;
@@ -87,7 +88,7 @@ function SettingsPage() {
     setNotifyBusy(key);
     setPrefs({ ...prefs, [key]: value });
     try { if (value) await askPushOnFirstOnline(); await setPush({ data: { ...getCred(), [key]: value } }); }
-    catch { setPrefs(before); toast.error(t("error")); }
+    catch (error) { reportError("notification_settings_failed", error); setPrefs(before); toast.error(t("error")); }
     finally { setNotifyBusy(null); }
   }
   async function adChoices() {
@@ -99,7 +100,7 @@ function SettingsPage() {
       if (result === "unavailable") toast.message(t("adChoicesUnavailable"));
       else if (result === "failed") toast.error(t("error"));
     }
-    catch { toast.error(t("error")); }
+    catch (error) { reportError("ad_choices_failed", error); toast.error(t("error")); }
     finally { setAdBusy(false); }
   }
   async function eraseAll() {
@@ -110,7 +111,7 @@ function SettingsPage() {
       setWipe(false);
       toast.success(t("dataDeleted"));
       await navigate({ to: "/" });
-    } catch { toast.error(t("error")); }
+    } catch (error) { reportError("data_deletion_failed", error); toast.error(t("error")); }
     finally { setBusy(false); }
   }
   const notificationRows = [["notify", Bell, "notifications"], ["notify_turn", Bell, "yourTurn"], ["notify_reminders", BellRing, "moveReminders"], ["notify_play", Gamepad2, "playReminders"]] as const;

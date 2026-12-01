@@ -12,6 +12,7 @@ import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 const capacitorOffline = process.env["CAPACITOR_OFFLINE"] === "1";
 
 export default defineConfig({
+  vite: { define: { "import.meta.env.VITE_CHESS_BUILD": JSON.stringify(new Date().toISOString()) } },
   // Outside Lovable, Nitro auto-detects the host and may otherwise emit .output/public instead.
   // Pin only the native offline build; the normal hosted build keeps its existing target.
   ...(capacitorOffline ? {

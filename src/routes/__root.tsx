@@ -12,7 +12,8 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
-import { report } from "../lib/report";
+import { reportError } from "../lib/report";
+import { diagnosticError } from "../lib/diagnostics";
 import { claimModuleReload, isModuleLoadError } from "../lib/module-recovery";
 import { I18nProvider, resolveDeviceLang, translate } from "../lib/i18n";
 import { getSettings } from "../lib/storage";
@@ -51,12 +52,12 @@ function NotFoundComponent() {
 }
 
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
-  console.error(error);
+  console.error(diagnosticError(error));
   const router = useRouter();
   const lang = useBoundaryLanguage();
   useEffect(() => {
     try { reportLovableError(error, { boundary: "tanstack_root_error_component" }); } catch { /* the fallback must stay renderable */ }
-    try { report("error", "app_render_error", error instanceof Error ? error.stack ?? error.message : String(error)); } catch { /* logging is isolated from recovery UI */ }
+    try { reportError("app_render_error", error); } catch { /* the error page must survive a logging failure */ }
   }, [error]);
   useEffect(() => {
     if (!isModuleLoadError(error)) return;

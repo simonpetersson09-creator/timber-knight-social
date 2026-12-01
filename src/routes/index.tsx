@@ -15,7 +15,7 @@ import { BrandIcon } from "@/components/BrandIcon";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 
 import { displayName } from "@/lib/profile";
-import { report } from "@/lib/report";
+import { report, reportError } from "@/lib/report";
 
 import { LanguageSheet } from "@/components/LanguageSheet";
 import { type Level } from "@/lib/engine";
@@ -84,8 +84,10 @@ function Home() {
     if (!me) return;
     let alive = true;
     const stop = startSequentialPolling(async () => {
-      const rows = await myOnline({ data: getCred() });
-      if (alive) setOnline(rows);
+      try {
+        const rows = await myOnline({ data: getCred() });
+        if (alive) setOnline(rows);
+      } catch (error) { if (alive) reportError("ongoing_games_read_failed", error); }
     }, 15_000);
     return () => { alive = false; stop(); };
   }, [me]);
@@ -95,7 +97,8 @@ function Home() {
     setClosingOnline(id);
     try {
       await navigate({ to: "/match", search: { id: `accept:${id}` } });
-    } catch {
+    } catch (error) {
+      reportError("online_invite_accept_failed", error);
       toast.error(t("error"));
     } finally {
       closingRef.current = false;
@@ -108,11 +111,11 @@ function Home() {
     setClosingOnline(id);
     try {
       const result = await cancelGame({ data: { ...getCred(), gameId: id } });
-      if (!result.ok) { toast.error(t("error")); return; }
+      if (!result.ok) { reportError("online_game_close_failed", "server rejected close"); toast.error(t("error")); return; }
       setOnline((rows) => (rows ?? []).filter((row) => row.id !== id));
       report("play", "online_game_closed", id);
     } catch (error) {
-      report("error", "online_game_close_failed", error instanceof Error ? error.message : String(error));
+      reportError("online_game_close_failed", error);
       toast.error(t("error"));
     } finally { closingRef.current = false; setClosingOnline(null); }
   }
@@ -133,7 +136,8 @@ function Home() {
     setStartingQuick(true);
     try {
       await navigate({ to: "/match", search: { id: "new", level, clock } });
-    } catch {
+    } catch (error) {
+      reportError("quick_start_navigation_failed", error);
       toast.error(t("error"));
     } finally {
       setStartingQuick(false);

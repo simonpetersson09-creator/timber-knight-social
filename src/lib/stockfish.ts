@@ -1,6 +1,7 @@
 import { Chess } from "chess.js";
 import wasm from "@/assets/stockfish-wasm.asset.json";
 import type { Level } from "./engine";
+import { reportError } from "./report";
 
 /** UCI settings per level. Beginner stays on the light local engine (see engine.ts). */
 export const SF_CFG: Partial<Record<Level, { options: Record<string, string | number>; movetime: number; depth?: number }>> = {
@@ -31,6 +32,7 @@ function boot(): Promise<Worker> {
       settled = true;
       clearTimeout(timer);
       discard(w);
+      reportError("computer_engine_boot_failed", reason);
       reject(reason instanceof Error ? reason : new Error("stockfish unavailable"));
     };
     const timer = setTimeout(() => fail(new Error("stockfish timeout")), 15000);
@@ -78,7 +80,11 @@ export function stockfishPosition(game: Chess): string {
 /** Best move in UCI form, or null after a fully cleaned-up engine failure/timeout. */
 export function stockfishMove(position: string | Chess, level: Level): Promise<string | null> {
   const cfg = SF_CFG[level];
-  if (!cfg || typeof Worker === "undefined") return Promise.resolve(null);
+  if (!cfg) return Promise.resolve(null);
+  if (typeof Worker === "undefined") {
+    reportError("computer_engine_unavailable", `level=${level}`);
+    return Promise.resolve(null);
+  }
   const command = typeof position === "string" ? `position fen ${position}` : stockfishPosition(position);
   const requestGeneration = generation;
   const run = queue.then(async () => {
@@ -97,15 +103,19 @@ export function stockfishMove(position: string | Chess, level: Level): Promise<s
         if (dispose) discard(w);
         resolve(move);
       };
-      const fail = () => finish(null, true);
+      const fail = (reason: unknown) => {
+        reportError("computer_engine_search_failed", `level=${level}; ${reason instanceof Error ? reason.message : "worker error"}`);
+        finish(null, true);
+      };
       const cancel = () => finish(null, true);
-      const timer = setTimeout(fail, cfg.movetime + 4000);
+      const timer = setTimeout(() => fail(new Error("search timeout")), cfg.movetime + 4000);
       activeCancel = cancel;
       w.onerror = fail;
       w.onmessage = (event) => {
         const line = String(event.data);
         if (!line.startsWith("bestmove")) return;
         const move = line.split(" ")[1];
+        if (!move || move === "(none)") reportError("computer_engine_no_move", `level=${level}`);
         finish(move && move !== "(none)" ? move : null);
       };
       try {
@@ -113,7 +123,7 @@ export function stockfishMove(position: string | Chess, level: Level): Promise<s
         w.postMessage("ucinewgame");
         w.postMessage(command);
         w.postMessage(cfg.depth ? `go depth ${cfg.depth} movetime ${cfg.movetime}` : `go movetime ${cfg.movetime}`);
-      } catch { fail(); }
+      } catch (error) { fail(error); }
     });
   }).catch(() => null);
   queue = run;

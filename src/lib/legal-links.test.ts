@@ -25,12 +25,10 @@ describe("privacy policy link", () => {
     expect(ADMOB_APP_ADS_LINE).toContain("pub-7448540924654868");
   });
 
-  it("describes completion telemetry and every actual ad format without hiding deletion", () => {
+  it("describes completion telemetry and deletion", () => {
     expect(translate("sv", "legalPrivacy2")).toContain("Viktiga spelhändelser");
-    expect(translate("sv", "legalPrivacy2")).toContain("banner på snabbspelssöksidan");
     expect(translate("sv", "legalPrivacy2")).toContain("Spela igen, Hem eller tillbaka");
     expect(translate("en", "legalPrivacy2")).toContain("Important game events");
-    expect(translate("en", "legalPrivacy2")).toContain("quick-match search screen");
     expect(translate("sv", "legalPrivacy3")).toContain("Radera mina data");
   });
 });

@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { cleanName, friendCode } from "./profile";
 import { COMPUTER_RATINGS } from "./rating";
+import { sanitizeDiagnosticDetail, sanitizeDiagnosticText } from "./diagnostics";
 import { Cred, PLAYER_COLS as COLS, allMatches, auth, db, enforceAbuseLimit, requestSubject, sha256 as hash, stockholmDay } from "./server/core";
 
 export const registerPlayer = createServerFn({ method: "POST" })
@@ -70,7 +71,7 @@ export const reportEvent = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => Cred.extend({ eventId: z.string().uuid(), kind: z.enum(["error", "ad", "play"]), name: z.string().max(80), detail: z.string().max(2000).nullable() }).parse(d))
   .handler(async ({ data }) => {
     const { a, me } = await auth(data);
-    const { data: ok, error } = await a.rpc("ingest_chess_event", { p_player: me, p_event: data.eventId, p_kind: data.kind, p_name: data.name, p_detail: data.detail ?? "" });
+    const { data: ok, error } = await a.rpc("ingest_chess_event", { p_player: me, p_event: data.eventId, p_kind: data.kind, p_name: sanitizeDiagnosticText(data.name).slice(0, 80), p_detail: sanitizeDiagnosticDetail(data.detail ?? "").slice(0, 2000) });
     if (error) throw new Error("event_delivery_failed");
     return { ok: !!ok };
   });

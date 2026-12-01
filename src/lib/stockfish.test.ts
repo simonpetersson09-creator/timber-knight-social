@@ -2,6 +2,8 @@ import { describe, it, expect, vi } from "vitest";
 import { SF_CFG } from "./stockfish";
 import { bestMove, LOCAL_LEVEL_CFG } from "./engine";
 import { Chess } from "chess.js";
+const telemetry = vi.hoisted(() => ({ error: vi.fn() }));
+vi.mock("./report", () => ({ reportError: telemetry.error }));
 
 describe("computer levels", () => {
   it("Proffs plays at full Stockfish strength", () => {
@@ -84,6 +86,7 @@ describe("computer levels", () => {
     expect(SF_CFG.hard?.options).toMatchObject({ UCI_LimitStrength: "true", UCI_Elo: 1900 });
   });
   it("terminates a timed-out search and reboots cleanly for the next move", async () => {
+    telemetry.error.mockClear();
     vi.useFakeTimers();
     vi.resetModules();
     class FakeWorker {
@@ -108,6 +111,7 @@ describe("computer levels", () => {
       await vi.advanceTimersByTimeAsync(0);
       await vi.advanceTimersByTimeAsync((isolatedCfg.medium?.movetime ?? 0) + 4000);
       await expect(first).resolves.toBeNull();
+      expect(telemetry.error).toHaveBeenCalledWith("computer_engine_search_failed", "level=medium; search timeout");
       expect(FakeWorker.instances[0]?.terminated).toBe(true);
 
       FakeWorker.answer = true;
@@ -120,12 +124,14 @@ describe("computer levels", () => {
       expect(FakeWorker.instances[1]?.messages).toContain("position startpos moves g1f3 g8f6");
 
       FakeWorker.answer = false;
+      telemetry.error.mockClear();
       const active = isolatedMove(position, "hard");
       await vi.advanceTimersByTimeAsync(0);
       const queued = isolatedMove(position, "master");
       isolatedCancel();
       await expect(active).resolves.toBeNull();
       await expect(queued).resolves.toBeNull();
+      expect(telemetry.error).not.toHaveBeenCalled();
       expect(FakeWorker.instances[1]?.terminated).toBe(true);
 
       FakeWorker.answer = true;

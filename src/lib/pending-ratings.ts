@@ -1,5 +1,6 @@
 import { getCred, prepareIdentity } from "@/lib/identity";
 import { rateComputerGame } from "@/lib/players.functions";
+import { reportError } from "./report";
 
 export type PendingRating = { gameId: string; level: "beginner" | "medium" | "hard" | "master"; score: 0 | 0.5 | 1; counts?: boolean };
 type RatingResult = Awaited<ReturnType<typeof rateComputerGame>>;
@@ -62,7 +63,7 @@ function send(item: PendingRating): Promise<RatingResult> {
     // this event cannot be rated; do not mutate a newly created player's queue.
     if (owner === cred.id && getCred().id === cred.id) write(pending.filter((x) => x.gameId !== item.gameId));
     return r;
-  })().finally(() => { inFlight.delete(key); });
+  })().catch((error: unknown) => { if (typeof navigator !== "undefined" && navigator.onLine) reportError("computer_rating_delivery_failed", error); throw error; }).finally(() => { inFlight.delete(key); });
   inFlight.set(key, request);
   return request;
 }

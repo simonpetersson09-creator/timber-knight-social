@@ -16,7 +16,7 @@ import { getCred } from "@/lib/identity";
 import { getFriends, respondFriend, sendFriendRequest } from "@/lib/players.functions";
 import { inviteFriend } from "@/lib/online.functions";
 import { displayName, flagOf, isOnline } from "@/lib/profile";
-import { report } from "@/lib/report";
+import { report, reportError } from "@/lib/report";
 import { copyText, shareLink } from "@/lib/share";
 import { appLink } from "@/lib/app-server";
 
@@ -57,11 +57,11 @@ function FriendsPage() {
     if (actionBusy) return;
     setActionBusy(`invite:${friend}`);
     try { await navigate({ to: "/match", search: { id: `invite:${friend}` } }); }
-    catch { toast.error(t("error")); }
+    catch (error) { reportError("friend_invite_navigation_failed", error); toast.error(t("error")); }
     finally { setActionBusy(null); }
   }
 
-  const refresh = useCallback(() => { getFriends({ data: getCred() }).then(setRows).catch(() => {}); }, []);
+  const refresh = useCallback(() => { getFriends({ data: getCred() }).then(setRows).catch((error: unknown) => reportError("friends_read_failed", error)); }, []);
   useEffect(() => { if (!me) return; refresh(); const i = setInterval(refresh, 30_000); return () => clearInterval(i); }, [me, refresh]);
   const link = me ? appLink(`/add?code=${me.friend_code}`) : "";
   useEffect(() => { if (link) void QRCode.toDataURL(link, { margin: 1, width: 360, color: { dark: "#0b2a2e", light: "#f5ecd7" } }).then(setQr); }, [link]);
@@ -75,7 +75,7 @@ function FriendsPage() {
       (r.result === "sent" || r.result === "accepted" ? toast.success : toast.error)(msg);
       if (r.result === "sent" || r.result === "accepted" || r.result === "already") { setCode(""); setAdding(false); }
       refresh();
-    } catch { toast.error(t("error")); } finally { setSending(false); }
+    } catch (error) { reportError("friend_request_failed", error); toast.error(t("error")); } finally { setSending(false); }
   }, [t, refresh, sending]);
   useEffect(() => { if (me && linkCode && !sentLink.current) { sentLink.current = true; void send(linkCode); } }, [me, linkCode, send]);
 
@@ -83,7 +83,7 @@ function FriendsPage() {
     if (actionBusy) return;
     setActionBusy(`${action}:${fid}`);
     try { await respondFriend({ data: { ...getCred(), fid, action } }); refresh(); }
-    catch { toast.error(t("error")); }
+    catch (error) { reportError("friend_response_failed", error); toast.error(t("error")); }
     finally { setActionBusy(null); }
   }
   async function share() {
@@ -92,13 +92,13 @@ function FriendsPage() {
     try {
       const result = await shareLink("Mr B Chess", `${t("yourCode")}: ${me.friend_code}`, link);
       if (result === "copied") toast.success(t("shareCopied"));
-    } catch { toast.error(t("shareError")); }
+    } catch (error) { reportError("friend_share_failed", error); toast.error(t("shareError")); }
     finally { setSharing(false); }
   }
   async function copyCode() {
     if (!me) return;
     try { await copyText(me.friend_code); toast.success(me.friend_code); }
-    catch { toast.error(t("error")); }
+    catch (error) { reportError("friend_code_copy_failed", error); toast.error(t("error")); }
   }
 
   const friends = rows.filter((r) => r.kind === "friend").sort((a, b) => Number(isOnline(b.player.last_seen)) - Number(isOnline(a.player.last_seen)));

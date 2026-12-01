@@ -11,6 +11,7 @@ import { STATS_CHANGED } from "@/lib/storage";
 import { toast } from "sonner";
 import { displayName, flagOf } from "@/lib/profile";
 import type { OnlineStats } from "@/lib/online-rules";
+import { reportError } from "@/lib/report";
 
 export const Route = createFileRoute("/leaderboard")({
   head: () => ({
@@ -52,9 +53,9 @@ function Leaderboard() {
         const v = { world, country: c, month };
         setStats(nextStats);
         setLists(v);
-      } catch {
+      } catch (error) {
         // A failed read must never replace real statistics with a false empty list.
-        if (!disposed) toast.error(t("error"));
+        if (!disposed) { reportError("statistics_read_failed", error); toast.error(t("error")); }
       } finally { pending = false; }
     };
     void refresh();

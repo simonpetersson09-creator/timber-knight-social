@@ -3,7 +3,7 @@ import { createRootRoute, createRouter, createMemoryHistory, RouterProvider } fr
 import { renderToString } from "react-dom/server";
 import { render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
-vi.mock("@/lib/report", () => ({ report: vi.fn() }));
+vi.mock("@/lib/report", () => ({ report: vi.fn(), reportError: vi.fn() }));
 vi.mock("@/lib/lovable-error-reporting", () => ({ reportLovableError: vi.fn() }));
 import { Route } from "@/routes/__root";
 

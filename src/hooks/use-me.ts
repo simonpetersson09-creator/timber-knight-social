@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { preparedIdentityId, loadMe, type Me } from "@/lib/identity";
+import { reportError } from "@/lib/report";
 let snapshot: Me | null = null;
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {
@@ -18,7 +19,7 @@ export function useMe() {
       snapshot = next;
       setFailed(false);
       listeners.forEach((listener) => listener());
-    }).catch(() => setFailed(true));
+    }).catch((error: unknown) => { reportError("profile_read_failed", error); setFailed(true); });
   }, []);
   useEffect(() => reload(), [reload]);
   return { me, failed, reload };
