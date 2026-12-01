@@ -29,7 +29,7 @@ it("keeps database rating failures retryable instead of acknowledging them", asy
 it("rates resignation as a loss without counting a finished computer game", async () => {
   mocks.db.rpc.mockReturnValue({ maybeSingle: async () => ({ error: null, data: { rating: 1400, delta: -100, games: 1 } }) });
   expect(await call(rateComputerGame, { gameId: "game", level: "medium", score: 0, counts: false })).toEqual({ rating: 1400, delta: -100, games: 1 });
-  expect(mocks.db.rpc).toHaveBeenCalledWith("rate_chess_computer_finished", { p_player: "me", p_event: "game", p_bot: 1400, p_score: 0, p_counts: false });
+  expect(mocks.db.rpc).toHaveBeenCalledWith("rate_chess_computer_finished", { p_player: "me", p_event: "game", p_bot: 1650, p_score: 0, p_counts: false });
 });
 
 it("does not acknowledge failed notification preference writes", async () => {

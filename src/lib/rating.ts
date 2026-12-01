@@ -4,7 +4,7 @@ import type { Level } from "./engine";
 export const START_RATING = 1500;
 export const PROVISIONAL_GAMES = 10;
 /** Fixed opponent ratings for the computer levels (calibrated Stockfish settings). */
-export const COMPUTER_RATINGS: Record<Level, number> = { beginner: 800, medium: 1400, hard: 1900, master: 2500 } as Record<Level, number>;
+export const COMPUTER_RATINGS: Record<Level, number> = { beginner: 1100, medium: 1650, hard: 1900, master: 2500 } as Record<Level, number>;
 
 export const MAX_RATING_CHANGE = 100;
 
