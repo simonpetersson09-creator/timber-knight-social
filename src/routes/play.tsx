@@ -461,7 +461,7 @@ function Play() {
       </div>
 
       <div className="play-side">
-        <MoveHistory key={saved.id} game={game} reviewPly={reviewPly} onReview={setReviewPly} finished={!!result} />
+        <MoveHistory key={saved.id} game={game} reviewPly={reviewPly} onReview={setReviewPly} />
         {result && !showEnd ? (
           <div className="game-actions">
             <Button variant="ghost" onClick={() => void playAgain()} disabled={startingNewGame} className="game-action-button">{t("playAgain")}</Button>

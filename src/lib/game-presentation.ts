@@ -31,19 +31,6 @@ export function lastMoveOf(game: Chess) {
 }
 
 export const MAX_REVIEW_PLIES = 10;
-export const REVIEW_STRIP_PLIES = 5;
-
-/** Keeps the selected half-move visible in the compact finished-game move strip. */
-export function reviewMoveWindow(historyLength: number, currentPly: number | null, visibleCount = REVIEW_STRIP_PLIES) {
-  const latest = Math.max(0, Math.floor(historyLength));
-  const visible = Math.max(1, Math.floor(visibleCount));
-  const earliest = Math.max(0, latest - MAX_REVIEW_PLIES);
-  const current = Math.min(latest, Math.max(earliest, Math.floor(currentPly ?? latest)));
-  const latestStart = Math.max(earliest, latest - visible);
-  const focusedMove = Math.max(earliest, current - 1);
-  const start = Math.min(latestStart, Math.max(earliest, focusedMove - Math.floor(visible / 2)));
-  return { start, end: Math.min(latest, start + visible) };
-}
 
 /** Steps through the latest ten half-moves; null always represents the live position. */
 export function stepReviewPly(historyLength: number, currentPly: number | null, direction: "back" | "forward"): number | null {
