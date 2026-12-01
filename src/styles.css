@@ -338,7 +338,7 @@ h1, h2, h3, h4 { font-family: "Space Grotesk", system-ui, sans-serif; }
 .game-clock { --player-accent: var(--ivory); --player-on-accent: var(--ivory-ink); flex: 0 0 auto; display: grid; place-items: center; min-width: 58px; min-height: 46px; padding: 6px 9px; border: 1px solid transparent; border-radius: 12px; font-weight: 700; font-size: 14px; line-height: 1; font-variant-numeric: tabular-nums; }
 .game-clock[data-piece="b"] { --player-accent: var(--ebony-shine); --player-on-accent: var(--foreground); }
 .game-clock[data-active="you"], .game-clock[data-active="opp"] { border-color: color-mix(in oklab, var(--primary) 72%, transparent); box-shadow: 0 0 0 1px color-mix(in oklab, var(--primary) 26%, transparent), 0 6px 18px color-mix(in oklab, var(--primary) 16%, transparent); }
-.game-clock[data-running="true"] { filter: brightness(1.08); }
+.game-clock[data-running="true"] { }
 .game-clock[data-low="true"] { border-color: color-mix(in oklab, var(--destructive) 65%, transparent); animation: clock-low-pulse 1.6s ease-in-out infinite; }
 @keyframes clock-low-pulse { 50% { border-color: var(--destructive); box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 14%, transparent), 0 4px 12px color-mix(in oklab, var(--destructive) 14%, transparent); } }
 .player-profile-line .game-clock { display: flex; flex-direction: row; justify-content: center; gap: 3px; width: 50px; min-width: 50px; height: 30px; min-height: 30px; padding: 4px 6px; border-radius: 9px; }
@@ -576,3 +576,6 @@ body { overscroll-behavior-y: contain; }
 .tray-turn[data-owner="w"] > span { color: var(--ebony); text-shadow: 0 1px 0 oklch(1 0 0 / 45%); }
 .tray-turn[data-owner="w"]::before { background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--ebony) 62%, transparent)); }
 .tray-turn[data-owner="w"]::after { background: linear-gradient(90deg, color-mix(in oklab, var(--ebony) 62%, transparent), transparent); }
+/* Crisp text on player cards and clocks: no filters, real-pixel rendering. */
+.game-player-card, .game-clock { -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; text-shadow: none; transform: none; backface-visibility: visible; }
+.game-player-card *, .game-clock * { text-shadow: none; }
