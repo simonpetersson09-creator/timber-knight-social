@@ -378,18 +378,14 @@ h1, h2, h3, h4 { font-family: "Space Grotesk", system-ui, sans-serif; }
 .capture-ghost { position: absolute; width: 12.5%; height: 12.5%; display: grid; place-items: center; }
 .capture-ghost .piece-img { width: 100%; height: 100%; }
 .play-side { margin-top: auto; display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 420px; min-width: 0; }
-.board-notice { position: absolute; top: 50%; left: 50%; z-index: 20; display: flex; align-items: center; gap: 10px; width: max-content; max-width: min(320px, calc(100% - 24px)); padding: 12px 16px; border-radius: 16px; text-align: center; font-weight: 700; font-size: 14px; line-height: 1.35; color: var(--foreground); transform: translate(-50%, -50%);
-  border: 1px solid color-mix(in oklab, var(--primary) 55%, transparent); background: color-mix(in oklab, var(--card) 92%, transparent); backdrop-filter: blur(6px);
-  box-shadow: 0 14px 40px color-mix(in oklab, var(--background) 80%, transparent), 0 0 0 1px color-mix(in oklab, var(--primary) 18%, transparent); }
-.board-notice-icon { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 9999px; background: color-mix(in oklab, var(--primary) 16%, transparent); border: 1px solid color-mix(in oklab, var(--primary) 34%, transparent); }
+.board-notice { position: absolute; top: 50%; left: 50%; z-index: 20; display: flex; align-items: center; gap: 10px; width: max-content; max-width: min(320px, calc(100% - 24px)); padding: 12px 16px; border-radius: 10px; text-align: center; font-weight: 700; font-size: 14px; line-height: 1.35; color: var(--ivory); transform: translate(-50%, -50%);
+  border: 0;
+  background: radial-gradient(ellipse at 50% 0%, var(--board-frame-glint), transparent 70%), linear-gradient(var(--board-frame-tint), var(--board-frame-tint)), url("./assets/wood-dark.jpg") center/cover, var(--wood-frame);
+  box-shadow: inset 0 1px 2px var(--board-frame-glint), inset 0 -3px 6px var(--board-frame-shade), 0 4px 12px var(--board-frame-shade);
+  text-shadow: 0 1px 1px oklch(0 0 0 / 60%); -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
+.board-notice-icon { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 9999px; background: color-mix(in oklab, var(--ivory) 12%, transparent); border: 1px solid color-mix(in oklab, var(--ivory) 22%, transparent); }
 .board-notice svg { color: var(--primary); }
-.board-notice[data-tone="check"] { border-color: color-mix(in oklab, var(--accent) 65%, transparent); }
-.board-notice[data-tone="check"] .board-notice-icon { background: color-mix(in oklab, var(--accent) 18%, transparent); border-color: color-mix(in oklab, var(--accent) 42%, transparent); }
-.board-notice[data-tone="check"] svg { color: var(--accent); }
-.board-notice[data-tone="info"] { border-color: color-mix(in oklab, var(--accent) 40%, transparent); background: color-mix(in oklab, var(--accent) 12%, var(--card) 88%); }
-.board-notice[data-tone="info"] .board-notice-icon { background: color-mix(in oklab, var(--accent) 20%, transparent); border-color: color-mix(in oklab, var(--accent) 40%, transparent); }
-.board-notice[data-tone="info"] svg { color: var(--accent); }
-.board-notice[data-tone="checkmate"] { border-color: color-mix(in oklab, var(--primary) 80%, transparent); box-shadow: 0 14px 40px color-mix(in oklab, var(--background) 80%, transparent), 0 0 24px color-mix(in oklab, var(--primary) 22%, transparent); }
+.board-notice[data-tone="check"] svg { color: oklch(0.66 0.2 27); }
 .play-wordmark { }
 .play-back { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 9999px; color: var(--ivory); border: 0;
   background: radial-gradient(ellipse at 50% 0%, var(--board-frame-glint), transparent 70%), linear-gradient(var(--board-frame-tint), var(--board-frame-tint)), url("./assets/wood-dark.jpg") center/cover, var(--wood-frame);
@@ -572,13 +568,14 @@ body { overscroll-behavior-y: contain; }
 
 .tray-turn { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 /* The name sits on its own plaque inside the tray, in the opposite piece
-   colour, so captured pieces lying behind it can never blend into the text. */
-.tray-turn > span { position: absolute; inset: 4px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; line-height: 38px; padding: 0 16px; border-radius: 14px; border: 1px solid color-mix(in oklab, var(--ivory) 26%, transparent); font-family: var(--font-brand); font-variation-settings: 'opsz' 20; font-weight: 600; font-size: 15px; letter-spacing: 0.05em; color: var(--ivory); text-shadow: none; background: linear-gradient(180deg, color-mix(in oklab, var(--ebony) 88%, var(--ivory)), var(--ebony)); box-shadow: inset 0 1px 1px oklch(1 0 0 / 16%), 0 2px 8px oklch(0 0 0 / 50%); -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
+   colour, so captured pieces lying behind it can never blend into the text.
+   The plaque hugs the name only: a pill that never covers the whole tray. */
+.tray-turn > span { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: block; max-width: calc(100% - 12px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: center; height: 24px; line-height: 24px; padding: 0 12px; border-radius: 9999px; border: 0; font-family: var(--font-brand); font-variation-settings: 'opsz' 20; font-weight: 600; font-size: 15px; letter-spacing: 0.05em; color: var(--ivory); text-shadow: none; background: linear-gradient(180deg, color-mix(in oklab, var(--ebony) 88%, var(--ivory)), var(--ebony)); box-shadow: inset 0 1px 1px oklch(1 0 0 / 16%), 0 2px 8px oklch(0 0 0 / 50%); -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; }
 /* Not the player's own turn: only the text is muted, never the plaque itself,
    since a translucent plaque lets the pieces behind it show through. */
 .tray-turn[data-mine="false"] > span { color: color-mix(in oklab, var(--ivory) 72%, transparent); }
 .tray-turn[data-owner="w"][data-mine="false"] > span { color: color-mix(in oklab, var(--ebony) 72%, transparent); }
-.tray-turn[data-owner="w"] > span { color: var(--ebony); border-color: color-mix(in oklab, var(--ebony) 24%, transparent); background: linear-gradient(180deg, var(--ivory), color-mix(in oklab, var(--ivory) 88%, var(--wood-frame-deep))); box-shadow: inset 0 1px 1px oklch(1 0 0 / 70%), 0 2px 8px color-mix(in oklab, var(--wood-frame-deep) 45%, transparent); }
+.tray-turn[data-owner="w"] > span { color: var(--ebony); background: linear-gradient(180deg, var(--ivory), color-mix(in oklab, var(--ivory) 88%, var(--wood-frame-deep))); box-shadow: inset 0 1px 1px oklch(1 0 0 / 70%), 0 2px 8px color-mix(in oklab, var(--wood-frame-deep) 45%, transparent); }
 /* Crisp text on player cards and clocks: no filters, real-pixel rendering. */
 .game-player-card, .game-clock { -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; text-shadow: none; transform: none; backface-visibility: visible; }
 .game-player-card *, .game-clock * { text-shadow: none; }
