@@ -398,9 +398,9 @@ h1, h2, h3, h4 { font-family: "Space Grotesk", system-ui, sans-serif; }
 .move-history-san { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-display); font-size: 15px; line-height: 1.2; font-weight: 500; font-variant-numeric: tabular-nums; color: var(--ivory); }
 .move-history-position[data-reviewing="true"] .move-history-san { color: var(--primary-glow); }
 .move-history-squares { font-size: 10px; line-height: 1.2; font-variant-numeric: tabular-nums; color: var(--muted-foreground); }
-.card-active-game { height: 64px; padding-block: 7px; }
-.card-active-game .card-body { gap: 5px; }
-.card-active-game .card-sub { font-size: 9px; }
+.card-active-game, .card-saved-game { height: 64px; padding-block: 7px; }
+.card-active-game .card-body, .card-saved-game .card-body { gap: 5px; }
+.card-active-game .card-sub, .card-saved-game .card-sub { font-size: 9px; }
 .card-deadline { display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 10px; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .card-deadline > svg { flex: none; width: 11px; height: 11px; }
 .card-deadline > span { min-width: 0; overflow-wrap: anywhere; }

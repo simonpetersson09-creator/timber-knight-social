@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
-import { Globe, Settings, Users, UserPlus, Cpu, Infinity as InfinityIcon, Trophy, ChevronDown, Gamepad2, Percent, Handshake, Flame, Play, Send, Clock, Loader2, Crown } from "lucide-react";
+import { Globe, Settings, Users, UserPlus, Cpu, Infinity as InfinityIcon, Trophy, ChevronDown, Gamepad2, Percent, Handshake, Flame, Play, Send, Clock, Loader2, Crown, Hourglass } from "lucide-react";
 import { formatRating } from "@/lib/rating";
 import { toast } from "sonner";
 import { getCred } from "@/lib/identity";
@@ -20,7 +20,7 @@ import { LanguageSheet } from "@/components/LanguageSheet";
 import { type Level } from "@/lib/engine";
 import { useI18n } from "@/lib/i18n";
 import {
-  CLOCKS, MAX_SAVED, STATS_CHANGED, clockLabel, createGame, deleteGame, getStats, listGames, turnOf,
+  CLOCKS, MAX_SAVED, SAVED_GAME_TTL_MS, STATS_CHANGED, clockLabel, createGame, deleteGame, getStats, listGames, turnOf,
   type SavedGame, type Stats,
 } from "@/lib/storage";
 
@@ -277,7 +277,7 @@ function OnlineCard({ g, busy, closing, onAccept, onDecline }: { g: OnlineRow; b
   );
 }
 
-function MoveDeadline({ expiresAt }: { expiresAt: string }) {
+function MoveDeadline({ expiresAt, hint, icon: Icon = Clock }: { expiresAt: string; hint?: string; icon?: typeof Clock }) {
   const { t, lang } = useI18n();
   const [now, setNow] = useState<number | null>(null);
   useEffect(() => {
@@ -292,8 +292,8 @@ function MoveDeadline({ expiresAt }: { expiresAt: string }) {
   const format = (value: number, unit: "hour" | "minute") => new Intl.NumberFormat(lang, { style: "unit", unit, unitDisplay: "short" }).format(value);
   const label = time ? (time.expired ? t("expired") : [time.hours ? format(time.hours, "hour") : "", format(time.minutes, "minute")].filter(Boolean).join(" ")) : "…";
   const deadline = Date.parse(expiresAt);
-  const title = Number.isFinite(deadline) ? `${t("ruleClocksText")}\n${new Intl.DateTimeFormat(lang, { dateStyle: "short", timeStyle: "short" }).format(deadline)}` : undefined;
-  return <span className="card-deadline" data-urgent={time !== null && time.hours === 0} title={title}><Clock aria-hidden="true" /><span>{label}</span></span>;
+  const title = Number.isFinite(deadline) ? `${hint ?? t("ruleClocksText")}\n${new Intl.DateTimeFormat(lang, { dateStyle: "short", timeStyle: "short" }).format(deadline)}` : undefined;
+  return <span className="card-deadline" data-urgent={time !== null && time.hours === 0} title={title}><Icon aria-hidden="true" /><span>{label}</span></span>;
 }
 
 function Expand({ children }: { children: React.ReactNode }) {
@@ -343,11 +343,12 @@ function GameCard({ g, onDelete }: { g: SavedGame; onDelete: () => void }) {
   const { t } = useI18n();
   const yours = turnOf(g.pgn) === g.human;
   return (
-    <div className={`game-card ${yours ? "card-you" : "card-opp"}`}>
+    <div className={`game-card card-saved-game ${yours ? "card-you" : "card-opp"}`}>
       <Link to="/play" search={{ id: g.id }} className="card-link">
         <span className={`card-chip${yours ? " card-chip-light" : ""}`}><Cpu /></span>
         <span className="card-body"><span className="card-name">{t("computer")} · {t(g.level)}</span>
-          <span className="card-sub"><Clock className="size-2.5" />{g.clock ? clockLabel(g.clock) : t("noClock")}</span></span>
+          <span className="card-sub"><Clock className="size-2.5" />{g.clock ? clockLabel(g.clock) : t("noClock")}</span>
+          <MoveDeadline expiresAt={new Date(g.updatedAt + SAVED_GAME_TTL_MS).toISOString()} hint={t("savedGameExpires")} icon={Hourglass} /></span>
         <span className={yours ? "card-pill card-pill-action animate-pulse" : "card-pill"}>{yours ? t("yourTurn") : t("computerTurn")}</span>
       </Link>
       <Button variant="ghost" className="card-pill" onClick={onDelete}>{t("close")}</Button>
