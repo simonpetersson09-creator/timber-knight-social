@@ -13,7 +13,7 @@ import { LANGUAGES, useI18n } from "@/lib/i18n";
 import { getSettings, getStats, resetStats, saveSettings, type Settings } from "@/lib/storage";
 import { useMe } from "@/hooks/use-me";
 import { getCred } from "@/lib/identity";
-import { setPush, updateProfile, saveProfilePhoto } from "@/lib/players.functions";
+import { setPush, updateProfile, saveProfilePhoto, resetMyRating } from "@/lib/players.functions";
 import { isAdPrivacyOptionsRequired, openAdChoices } from "@/lib/ads";
 import { deleteAllMyData } from "@/lib/delete-data";
 import { askPushOnFirstOnline } from "@/lib/push";
@@ -157,7 +157,7 @@ function SettingsPage() {
     <div className="settings-rows"><Button asChild variant="ghost" className="settings-row"><a href={PRIVACY_POLICY_URL} target="_blank" rel="noreferrer"><ShieldCheck /><span className="flex-1">{t("privacy")}</span><ChevronRight /></a></Button></div>
     <Button asChild variant="link" className="h-auto min-h-11 w-full whitespace-normal text-xs text-muted-foreground"><Link to="/legal">{t("legal")}</Link></Button>
     <LanguageSheet open={langOpen} onClose={() => setLangOpen(false)} />
-    <Modal open={confirm} title={t("resetStats")} onClose={() => setConfirm(false)}><p className="mb-4 text-center font-semibold">{t("confirmReset")}</p><div className="flex gap-2"><Button variant="ghost" className="action-btn action-ghost" onClick={() => setConfirm(false)}>{t("cancel")}</Button><Button className="action-btn action-gold" onClick={() => { resetStats(); setStats(getStats()); setConfirm(false); toast.success(t("resetStats")); }}>{t("accept")}</Button></div></Modal>
+    <Modal open={confirm} title={t("resetStats")} onClose={() => setConfirm(false)}><p className="mb-4 text-center font-semibold">{t("confirmReset")}</p><div className="flex gap-2"><Button variant="ghost" className="action-btn action-ghost" onClick={() => setConfirm(false)}>{t("cancel")}</Button><Button className="action-btn action-gold" onClick={async () => { try { await resetMyRating({ data: getCred() }); } catch (e) { reportError("reset_rating_failed", e); toast.error(t("error")); return; } resetStats(); setStats(getStats()); setConfirm(false); reload(); toast.success(t("resetStats")); }}>{t("accept")}</Button></div></Modal>
     <Modal open={wipe} title={t("deleteMyData")} onClose={() => { if (!busy) setWipe(false); }}><p className="mb-4 text-center font-semibold">{t("confirmDeleteData")}</p><div className="flex gap-2"><Button variant="ghost" className="action-btn action-ghost" disabled={busy} onClick={() => setWipe(false)}>{t("cancel")}</Button><Button className="action-btn action-gold" disabled={busy} onClick={() => void eraseAll()}>{busy ? "…" : t("delete")}</Button></div></Modal>
   </main>;
 }
