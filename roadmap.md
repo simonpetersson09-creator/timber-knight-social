@@ -1,5 +1,10 @@
 # Mr B Chess – roadmap (från genomgång av Yatzy, Ludo, Sudoku, Ord)
 
+## Draggenomgång och dragtid på partikort
+- [x] Ersätt avvisade rutramar med en tydlig dragpil och dragnotation mellan träknapparna, gemensamt för dator och online
+- [x] Visa återstående timmar/minuter från serverns dragtidsgräns på aktiva onlinekort utan ändrade tidsregler
+- [x] Avslutat lokalt parti samt verkligt onlineparti med drag/readback och pilstegning verifierade; kort och draggenomgång kontrollerade vid 320/394/1194 px, 31 tester godkända
+
 ## Kompaktare sidor och stabil laddning
 - [x] Komprimera Inställningar utan att dölja val
 - [x] Väntande inbjudningar: Avbryt samt Gå till startsidan utan att avbryta inbjudan; riktig väninbjudan och lobby provade

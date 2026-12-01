@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { getCred } from "@/lib/identity";
 import { useMe } from "@/hooks/use-me";
 import { usePageCache } from "@/hooks/use-page-cache";
+import { moveTimeLeft } from "@/lib/move-time";
 import { cancelGame, joinGame, myOnline, quickMatch } from "@/lib/online.functions";
 import { Button } from "@/components/ui/button";
 import { BrandIcon } from "@/components/BrandIcon";
@@ -262,16 +263,36 @@ function OnlineCard({ g, busy, closing, onAccept, onDecline }: { g: OnlineRow; b
     </div>
   );
   return (
-    <div className={`game-card ${g.myTurn ? "card-you" : "card-opp"}`}>
+    <div className={`game-card card-active-game ${g.myTurn ? "card-you" : "card-opp"}`}>
       <Link to="/match" search={{ id: g.id }} className="card-link">
         <span className={`card-chip${g.myTurn ? " card-chip-light" : ""}`}><Play /></span>
         <span className="card-body"><span className="card-name">{name}</span>
-          <span className="card-sub">♟ {g.moveNo}</span></span>
-        <span className={g.myTurn ? "card-pill card-pill-action animate-pulse" : "card-pill"}>{g.myTurn ? t("yourTurn") : t("waitingShort")}</span>
+          <span className="card-sub">{g.myTurn ? t("yourTurn") : t("opponentTurn")} · ♟ {g.moveNo}</span>
+          <MoveDeadline expiresAt={g.expires_at} />
+        </span>
       </Link>
       <Button variant="ghost" className="card-pill" disabled={busy} onClick={onDecline}>{closing ? <Loader2 className="animate-spin" /> : t("close")}</Button>
     </div>
   );
+}
+
+function MoveDeadline({ expiresAt }: { expiresAt: string }) {
+  const { t, lang } = useI18n();
+  const [now, setNow] = useState<number | null>(null);
+  useEffect(() => {
+    const update = () => setNow(Date.now());
+    update();
+    const timer = window.setInterval(update, 15_000);
+    window.addEventListener("focus", update);
+    document.addEventListener("visibilitychange", update);
+    return () => { window.clearInterval(timer); window.removeEventListener("focus", update); document.removeEventListener("visibilitychange", update); };
+  }, []);
+  const time = now === null ? null : moveTimeLeft(expiresAt, now);
+  const format = (value: number, unit: "hour" | "minute") => new Intl.NumberFormat(lang, { style: "unit", unit, unitDisplay: "short" }).format(value);
+  const label = time ? (time.expired ? t("expired") : [time.hours ? format(time.hours, "hour") : "", format(time.minutes, "minute")].filter(Boolean).join(" ")) : "…";
+  const deadline = Date.parse(expiresAt);
+  const title = Number.isFinite(deadline) ? `${t("ruleClocksText")}\n${new Intl.DateTimeFormat(lang, { dateStyle: "short", timeStyle: "short" }).format(deadline)}` : undefined;
+  return <span className="card-deadline" data-urgent={time !== null && time.hours === 0} title={title}><Clock aria-hidden="true" /><span>{label}</span></span>;
 }
 
 function Expand({ children }: { children: React.ReactNode }) {

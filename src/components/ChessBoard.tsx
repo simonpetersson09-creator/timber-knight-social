@@ -5,6 +5,7 @@ import { assignPieceIds, CAPTURE_DURATION_MS, type BoardPiece, type PieceIds } f
 import { squareAtPoint } from "@/lib/board-interaction";
 import { Piece, PIECE_SYMBOLS } from "./Piece";
 import { useI18n } from "@/lib/i18n";
+import { reviewArrow } from "@/lib/game-presentation";
 
 const FILES = "abcdefgh";
 
@@ -49,6 +50,7 @@ export function ChessBoard({ game, orientation, disabled, lastMove, emphasizeLas
 
   const rows = orientation === "w" ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0];
   const cols = orientation === "w" ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0];
+  const arrow = emphasizeLastMove && lastMove ? reviewArrow(lastMove.from, lastMove.to, orientation) : null;
 
   // Captured pieces: remember last position so the loser can take a humiliating exit.
   const prevRef = useRef<{ fen: string; pieces: BoardPiece[] }>({ fen: game.fen(), pieces: currentPieces });
@@ -196,6 +198,13 @@ export function ChessBoard({ game, orientation, disabled, lastMove, emphasizeLas
             }),
           )}
         </div>
+        {arrow && lastMove && (
+          <svg className="review-arrow" viewBox="0 0 100 100" aria-hidden="true" data-review-from={lastMove.from} data-review-to={lastMove.to}>
+            <path className="review-arrow-outline" d={`${arrow.path} ${arrow.head}`} />
+            <path className="review-arrow-line" d={`${arrow.path} ${arrow.head}`} />
+            <circle className="review-arrow-origin" cx={arrow.start.x} cy={arrow.start.y} r="1.65" />
+          </svg>
+        )}
         <div ref={layerRef} className="capture-layer" aria-hidden="true">
           {ghosts.map(({ key, piece, dx, dy, scale }) => {
             const ci = cols.indexOf(FILES.indexOf(piece.square.charAt(0)));

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Chess } from "chess.js";
-import { capturedPieces, gameAtPly, lastMoveOf, materialBalance, MAX_REVIEW_PLIES, stepReviewPly } from "./game-presentation";
+import { capturedPieces, gameAtPly, lastMoveOf, materialBalance, MAX_REVIEW_PLIES, stepReviewPly, reviewArrow } from "./game-presentation";
 describe("game rules", () => {
   it("captured pieces belong to the player who captured them", () => {
     const game = new Chess();
@@ -33,6 +33,15 @@ describe("game rules", () => {
     expect(lastMoveOf(review)).toEqual({ from: "e2", to: "e4" });
     expect(game.fen()).toBe(liveFen);
     expect(gameAtPly(game, null)).toBe(game);
+  });
+
+  it("maps a review move to the same squares from either player's perspective", () => {
+    const white = reviewArrow("e2", "e4", "w");
+    const black = reviewArrow("e2", "e4", "b");
+    expect(white.start).toEqual({ x: 56.25, y: 81.25 });
+    expect(white.end).toEqual({ x: 56.25, y: 56.25 });
+    expect(black.start).toEqual({ x: 43.75, y: 18.75 });
+    expect(black.end).toEqual({ x: 43.75, y: 43.75 });
   });
 
   it("steps backward and forward one move and returns to the live position", () => {

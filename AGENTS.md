@@ -66,3 +66,4 @@ use the editor.
 - Cancelling quick play also deletes a just-paired quick match before its first move (canAbandonQuick), so no opponent is left in an unplayed game.
 - iPad landscape (≥1000px wide, ≥700px high) puts the board left and moves/actions in a right column; portrait keeps the phone layout.
 - Non-sensitive page readbacks use identity-scoped session caches with SSR-safe external-store snapshots, and profiles share an in-memory snapshot; returning pages remain visible during refresh without caching credentials.
+- Active online cards derive countdowns from the server's expires_at through move-time.ts; returning home must never reset the 48-hour deadline.
