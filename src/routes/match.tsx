@@ -33,6 +33,7 @@ import { CLOCKS, createGame, recordResult } from "@/lib/storage";
 import { report, reportOnce } from "@/lib/report";
 import { shareLink } from "@/lib/share";
 import { appLink } from "@/lib/app-server";
+import { createOnceTask } from "@/lib/once-task";
 
 export const Route = createFileRoute("/match")({
   validateSearch: z.object({ id: z.string(), level: z.enum(["beginner", "medium", "hard", "master"]).optional(), clock: z.coerce.number().int().min(0).max(4).optional() }),
@@ -107,23 +108,25 @@ function Match() {
 function OnlineStarter({ spec, onCreated }: { spec: string; onCreated: (gameId: string) => void }) {
   const navigate = useNavigate();
   const { t } = useI18n();
+  const startOnce = useRef(createOnceTask<string>());
   useEffect(() => {
     let alive = true;
     const [kind, arg = ""] = spec.split(/:(.*)/s) as [string, string?];
     const leave = (key: Key) => { if (!alive) return; toast.error(t(key)); if (window.history.length > 1) window.history.back(); else void navigate({ to: "/", replace: true }); };
-    void (async () => {
-      try {
+    const pending = startOnce.current(async () => {
         let gameId: string;
         if (kind === "invite") { gameId = (await inviteFriend({ data: { ...getCred(), friend: arg } })).id; report("play", "online_room_created", gameId); }
         else if (kind === "lobby") { gameId = (await createLobby({ data: getCred() })).id; report("play", "online_room_created", gameId); }
         else {
           const r = await joinGame({ data: kind === "accept" ? { ...getCred(), gameId: arg } : { ...getCred(), code: arg } });
-          if (r.result !== "ok") return leave(kind === "accept" || r.result === "expired" ? "expired" : "notFound");
+          if (r.result !== "ok") throw new Error(kind === "accept" || r.result === "expired" ? "expired" : "notFound");
           gameId = r.id; report("play", "online_room_joined", gameId);
         }
-        if (alive) onCreated(gameId);
-      } catch { leave("error"); }
-    })();
+        return gameId;
+    });
+    void pending.then((gameId) => { if (alive) onCreated(gameId); }).catch((error: unknown) => {
+      leave(error instanceof Error && (error.message === "expired" || error.message === "notFound") ? error.message : "error");
+    });
     return () => { alive = false; };
   }, [spec]);
   return null;
