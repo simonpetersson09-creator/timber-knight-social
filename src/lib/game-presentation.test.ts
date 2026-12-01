@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Chess } from "chess.js";
-import { capturedPieces, gameAtPly, lastMoveOf, materialBalance, MAX_REVIEW_PLIES, stepReviewPly } from "./game-presentation";
+import { capturedPieces, gameAtPly, lastMoveOf, materialBalance, MAX_REVIEW_PLIES, reviewMoveWindow, stepReviewPly } from "./game-presentation";
 describe("game rules", () => {
   it("captured pieces belong to the player who captured them", () => {
     const game = new Chess();
@@ -49,5 +49,15 @@ describe("game rules", () => {
     expect(MAX_REVIEW_PLIES).toBe(10);
     expect(ply).toBe(2);
     expect(stepReviewPly(12, ply, "back")).toBe(2);
+  });
+
+  it("shows the latest five half-moves in the finished-game strip", () => {
+    expect(reviewMoveWindow(12, null)).toEqual({ start: 7, end: 12 });
+    expect(reviewMoveWindow(3, null)).toEqual({ start: 0, end: 3 });
+  });
+
+  it("keeps an older selected half-move visible while browsing", () => {
+    expect(reviewMoveWindow(12, 7)).toEqual({ start: 4, end: 9 });
+    expect(reviewMoveWindow(12, 2)).toEqual({ start: 2, end: 7 });
   });
 });

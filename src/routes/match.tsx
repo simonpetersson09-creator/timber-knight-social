@@ -552,7 +552,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
         {bubble && <div className="chat-bubble" data-mine={bubble.mine}>{bubble.text}</div>}
       </div>
       <div className="play-side">
-        <MoveHistory game={game} reviewPly={reviewPly} onReview={setReviewPly} />
+        <MoveHistory game={game} reviewPly={reviewPly} onReview={setReviewPly} finished={g.status === "finished"} />
         {g.status !== "finished" && <div className="game-status">{status}</div>}
         {g.draw_offer && g.draw_offer !== myColor && g.status === "active" && (
           <div className="panel flex flex-col gap-2 p-3 text-center">
