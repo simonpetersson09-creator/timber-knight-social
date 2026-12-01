@@ -579,8 +579,6 @@ body { overscroll-behavior-y: contain; }
 .tray-turn[data-mine="false"] > span { color: color-mix(in oklab, var(--ivory) 72%, transparent); }
 .tray-turn[data-owner="w"][data-mine="false"] > span { color: color-mix(in oklab, var(--ebony) 72%, transparent); }
 .tray-turn[data-owner="w"] > span { color: var(--ebony); border-color: color-mix(in oklab, var(--ebony) 24%, transparent); background: linear-gradient(180deg, var(--ivory), color-mix(in oklab, var(--ivory) 88%, var(--wood-frame-deep))); box-shadow: inset 0 1px 1px oklch(1 0 0 / 70%), 0 2px 8px color-mix(in oklab, var(--wood-frame-deep) 45%, transparent); }
-.tray-turn[data-owner="w"]::before { background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--ebony) 62%, transparent)); }
-.tray-turn[data-owner="w"]::after { background: linear-gradient(90deg, color-mix(in oklab, var(--ebony) 62%, transparent), transparent); }
 /* Crisp text on player cards and clocks: no filters, real-pixel rendering. */
 .game-player-card, .game-clock { -webkit-font-smoothing: antialiased; text-rendering: geometricPrecision; text-shadow: none; transform: none; backface-visibility: visible; }
 .game-player-card *, .game-clock * { text-shadow: none; }
