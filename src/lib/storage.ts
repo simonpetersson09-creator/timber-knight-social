@@ -74,7 +74,7 @@ export const SAVED_GAME_TTL_MS = 48 * 60 * 60 * 1000;
 export function listGames(): SavedGame[] {
   const raw = read<unknown>(G, []);
   const seen = new Set<string>();
-  const games = (Array.isArray(raw) ? raw : []).map(validatedGame).filter((g): g is SavedGame => g !== null && Date.now() - g.updatedAt < SAVED_GAME_TTL_MS)
+  const games = (Array.isArray(raw) ? raw : []).map(validatedGame).filter((g): g is SavedGame => g !== null && (g.completion !== null || Date.now() - g.updatedAt < SAVED_GAME_TTL_MS))
     .sort((a, b) => b.updatedAt - a.updatedAt).filter((g) => !seen.has(g.id) && !!seen.add(g.id)).slice(0, MAX_SAVED);
   if (JSON.stringify(raw) !== JSON.stringify(games)) write(G, games);
   return games;
@@ -83,9 +83,13 @@ export const getGame = (id: string) => listGames().find((g) => g.id === id) ?? n
 export function saveGame(value: SavedGame) {
   const g = validatedGame(value);
   if (!g) return;
-  const games = listGames().filter((x) => x.id !== g.id);
+  const existing = listGames();
+  const previous = existing.find((x) => x.id === g.id);
+  const games = existing.filter((x) => x.id !== g.id);
   if (games.length >= MAX_SAVED) return;
-  write(G, [{ ...g, updatedAt: Date.now() }, ...games]);
+  // Opening, pausing or offering a draw must never buy another 48 hours.
+  const updatedAt = previous && previous.pgn !== g.pgn ? Date.now() : previous?.updatedAt ?? g.updatedAt;
+  write(G, [{ ...g, updatedAt }, ...games]);
 }
 export function deleteGame(id: string) { write(G, listGames().filter((g) => g.id !== id)); }
 

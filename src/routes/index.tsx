@@ -7,7 +7,8 @@ import { toast } from "sonner";
 import { getCred } from "@/lib/identity";
 import { useMe } from "@/hooks/use-me";
 import { usePageCache } from "@/hooks/use-page-cache";
-import { moveTimeLeft } from "@/lib/move-time";
+import { startSequentialPolling } from "@/lib/online-rules";
+import { MoveDeadline } from "@/components/MoveDeadline";
 import { cancelGame, joinGame, myOnline, quickMatch } from "@/lib/online.functions";
 import { Button } from "@/components/ui/button";
 import { BrandIcon } from "@/components/BrandIcon";
@@ -68,7 +69,11 @@ function Home() {
     window.addEventListener(STATS_CHANGED, refresh);
     window.addEventListener("storage", refresh);
     window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    const timer = window.setInterval(refresh, 15_000);
     return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
       window.removeEventListener(STATS_CHANGED, refresh);
       window.removeEventListener("storage", refresh);
       window.removeEventListener("focus", refresh);
@@ -77,10 +82,12 @@ function Home() {
 
   useEffect(() => {
     if (!me) return;
-    const load = () => { void myOnline({ data: getCred() }).then(setOnline).catch(() => {}); };
-    load();
-    const i = setInterval(load, 15_000);
-    return () => clearInterval(i);
+    let alive = true;
+    const stop = startSequentialPolling(async () => {
+      const rows = await myOnline({ data: getCred() });
+      if (alive) setOnline(rows);
+    }, 15_000);
+    return () => { alive = false; stop(); };
   }, [me]);
   async function acceptInvite(id: string) {
     if (closingRef.current) return;
@@ -275,25 +282,6 @@ function OnlineCard({ g, busy, closing, onAccept, onDecline }: { g: OnlineRow; b
       <Button variant="ghost" className="card-pill" disabled={busy} onClick={onDecline}>{closing ? <Loader2 className="animate-spin" /> : t("close")}</Button>
     </div>
   );
-}
-
-function MoveDeadline({ expiresAt, hint, icon: Icon = Clock }: { expiresAt: string; hint?: string; icon?: typeof Clock }) {
-  const { t, lang } = useI18n();
-  const [now, setNow] = useState<number | null>(null);
-  useEffect(() => {
-    const update = () => setNow(Date.now());
-    update();
-    const timer = window.setInterval(update, 15_000);
-    window.addEventListener("focus", update);
-    document.addEventListener("visibilitychange", update);
-    return () => { window.clearInterval(timer); window.removeEventListener("focus", update); document.removeEventListener("visibilitychange", update); };
-  }, []);
-  const time = now === null ? null : moveTimeLeft(expiresAt, now);
-  const format = (value: number, unit: "hour" | "minute") => new Intl.NumberFormat(lang, { style: "unit", unit, unitDisplay: "short" }).format(value);
-  const label = time ? (time.expired ? t("expired") : [time.hours ? format(time.hours, "hour") : "", format(time.minutes, "minute")].filter(Boolean).join(" ")) : "…";
-  const deadline = Date.parse(expiresAt);
-  const title = Number.isFinite(deadline) ? `${hint ?? t("ruleClocksText")}\n${new Intl.DateTimeFormat(lang, { dateStyle: "short", timeStyle: "short" }).format(deadline)}` : undefined;
-  return <span className="card-deadline" data-urgent={time !== null && time.hours === 0} title={title}><Icon aria-hidden="true" /><span>{label}</span></span>;
 }
 
 function Expand({ children }: { children: React.ReactNode }) {

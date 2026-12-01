@@ -1,6 +1,7 @@
 import { clearIdentity, getCred } from "./identity";
 import { deleteMyData } from "./players.functions";
 import { setReportingPaused } from "./report";
+import { clearPendingRatings } from "./pending-ratings";
 
 const CLEANUP_PENDING = "mrbchess.data-deletion-cleanup.v1";
 let cleanupPending = false;
@@ -50,6 +51,7 @@ export async function deleteAllMyData(): Promise<void> {
   setReportingPaused(true);
   try {
     await clearIdentity();
+    clearPendingRatings();
     clearPlayerStorage();
     clearCleanupMarkers();
   } catch (error) {

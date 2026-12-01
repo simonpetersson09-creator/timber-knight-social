@@ -1,11 +1,12 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
-  removeServer: vi.fn(), clearIdentity: vi.fn(), pause: vi.fn(), cred: { id: "player", secret: "secret" },
+  removeServer: vi.fn(), clearIdentity: vi.fn(), clearRatings: vi.fn(), pause: vi.fn(), cred: { id: "player", secret: "secret" },
 }));
 vi.mock("./players.functions", () => ({ deleteMyData: mocks.removeServer }));
 vi.mock("./identity", () => ({ clearIdentity: mocks.clearIdentity, getCred: () => mocks.cred }));
 vi.mock("./report", () => ({ setReportingPaused: mocks.pause }));
+vi.mock("./pending-ratings", () => ({ clearPendingRatings: mocks.clearRatings }));
 
 import { deleteAllMyData } from "./delete-data";
 
@@ -24,6 +25,7 @@ it("removes Chess data only after server confirmation and preserves consent", as
   await deleteAllMyData();
   expect(mocks.removeServer).toHaveBeenCalledWith({ data: mocks.cred });
   expect(localStorage.getItem("mrbchess.games.v1")).toBeNull();
+  expect(mocks.clearRatings).toHaveBeenCalledTimes(1);
   expect(sessionStorage.getItem("mrbchess.leaderboard.v1.lists")).toBeNull();
   expect(localStorage.getItem("IABTCF_PurposeConsents")).toBe("10010");
   expect(localStorage.getItem("lovable:iosPreview")).toBe("1");
@@ -35,6 +37,7 @@ it("keeps local data when server deletion fails", async () => {
   await expect(deleteAllMyData()).rejects.toThrow("data_delete_failed");
   expect(localStorage.getItem("mrbchess.games.v1")).toBe("saved-game");
   expect(mocks.clearIdentity).not.toHaveBeenCalled();
+  expect(mocks.clearRatings).not.toHaveBeenCalled();
 });
 
 it("retries interrupted cleanup without repeating successful server deletion", async () => {

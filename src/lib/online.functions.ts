@@ -30,8 +30,9 @@ export const myOnline = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => Cred.parse(d))
   .handler(async ({ data }) => {
     const { a, me } = await auth(data);
-    const { data: rows } = await a.from("games").select(GAME_COLS)
+    const { data: rows, error: gamesError } = await a.from("games").select(GAME_COLS)
       .or(`white.eq.${me},black.eq.${me},host.eq.${me},invitee.eq.${me}`).in("status", ["waiting", "active"]).order("updated_at", { ascending: false }).limit(30);
+    if (gamesError) throw new Error("games_read_failed");
     const list = rows ?? [];
     await sweepGames(a, list);
     const live = list.filter((g) => g.status === "waiting" || g.status === "active").filter((g) => !(g.kind === "quick" && g.status === "waiting"));
@@ -130,17 +131,20 @@ export const abandonQuickMatch = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => Cred.extend({ gameId: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
     const { a, me } = await auth(data);
-    const { data: g } = await a.from("games").select("id, status, host, kind, white, black, pgn").eq("id", data.gameId).maybeSingle();
-    if (!g) return { status: "expired" as const };
-    if (!canAbandonQuick(g, me)) return { status: g.kind === "quick" && g.host !== me && g.status === "waiting" ? "expired" as const : g.status };
-    let del = a.from("games").delete().eq("id", g.id).eq("kind", "quick").eq("status", g.status);
-    del = g.status === "waiting" ? del.eq("host", me) : del.or("pgn.is.null,pgn.eq.");
-    const { data: removed, error } = await del.select("id");
-    if (error) throw new Error("quick_match_close_failed");
-    if (removed?.length) return { status: "expired" as const };
-    const { data: fresh } = await a.from("games").select("id, status, host, kind, white, black, pgn").eq("id", g.id).maybeSingle();
-    if (!fresh) return { status: "expired" as const };
-    return { status: fresh.status };
+    // Pairing can change waiting -> active between the read and guarded delete.
+    // Retry that transition, but never delete once the first move has committed.
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const { data: g, error: readError } = await a.from("games").select("id, status, host, kind, white, black, pgn").eq("id", data.gameId).maybeSingle();
+      if (readError) throw new Error("quick_match_read_failed");
+      if (!g) return { status: "expired" as const };
+      if (!canAbandonQuick(g, me)) return { status: g.kind === "quick" && g.host !== me && g.status === "waiting" ? "expired" as const : g.status };
+      let del = a.from("games").delete().eq("id", g.id).eq("kind", "quick").eq("status", g.status);
+      del = g.status === "waiting" ? del.eq("host", me) : del.or("pgn.is.null,pgn.eq.");
+      const { data: removed, error } = await del.select("id");
+      if (error) throw new Error("quick_match_close_failed");
+      if (removed?.length) return { status: "expired" as const };
+    }
+    throw new Error("quick_match_close_conflict");
   });
 
 export const getOnlineGame = createServerFn({ method: "POST" })

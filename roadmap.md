@@ -1,5 +1,12 @@
 # Mr B Chess – roadmap (från genomgång av Yatzy, Ludo, Sudoku, Ord)
 
+## Fullständig felsökning 1 december
+- [x] 357 tester godkända; dator-/onlineflöden, lagring, rating, statistik och serverbehörigheter granskade
+- [x] Samtliga sidor provade; sju huvudsidor på sex språk vid 320/394/834/1194 px, riktigt onlineparti till matt och offline-Medel med återupptagning/ratingåterförsök verifierade utan sidfel
+- [x] Rättat offlinekö (lagringsfel, 31+ resultat, identitet, radering, dubbelleverans), sista-drag-baserad 48h-gräns, resultatåterställning, snabbavbrott/parning/utgång, gamla påminnelser, statistikens timeout-/uppgivandefilter och felaktiga lyckade svar vid skrivfel
+- [x] Lobby visar riktig nedräkning i stället för 6h-text; utgångna datorkort försvinner med sidan öppen; admininloggning/30-dagarsvy/diagram och publicerad webbs spelspärr verifierade
+- [x] Kvarvarande begränsningar dokumenterade: fysisk iOS/Android krävs för annonser, kamera, säker lagring och native-livscykel; tidigare uppskjuten pushkonfiguration oförändrad. Äldre datorrating saknar avslutsorsak och räknas inte om genom gissningar; befintliga appdata raderades inte.
+
 ## Draggenomgång och dragtid på partikort
 - [x] Ersätt avvisade rutramar med en tydlig dragpil och dragnotation mellan träknapparna, gemensamt för dator och online
 - [x] Visa återstående timmar/minuter från serverns dragtidsgräns på aktiva onlinekort utan ändrade tidsregler

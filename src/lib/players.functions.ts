@@ -13,7 +13,7 @@ export const registerPlayer = createServerFn({ method: "POST" })
     const { data: existing } = await a.from("players").select("id").eq("id", data.id).maybeSingle();
     if (!existing) {
       // Only brand-new identities consume the registration quota; returning devices re-check in on every app open.
-      await enforceAbuseLimit("register", requestSubject(data.id));
+      await enforceAbuseLimit("register", requestSubject());
       const { error } = await a.from("players").insert({ id: data.id, secret_hash: await hash(data.secret), friend_code: friendCode() });
       if (error) throw new Error(error.message);
     }
@@ -45,7 +45,8 @@ export const setPush = createServerFn({ method: "POST" })
     if (data.token !== undefined) patch.push_token = data.token;
     if (data.notify !== undefined) patch.notify = data.notify;
     for (const key of ["notify_turn", "notify_reminders", "notify_play"] as const) if (data[key] !== undefined) patch[key] = data[key];
-    await a.from("players").update(patch).eq("id", me);
+    const { error } = await a.from("players").update(patch).eq("id", me);
+    if (error) throw new Error("notification_save_failed");
     return { ok: true };
   });
 
@@ -78,10 +79,12 @@ export const getFriends = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => Cred.parse(d))
   .handler(async ({ data }) => {
     const { a, me } = await auth(data);
-    const { data: rows } = await a.from("friendships").select("id, requester, addressee, status, created_at").or(`requester.eq.${me},addressee.eq.${me}`);
+    const { data: rows, error: friendsError } = await a.from("friendships").select("id, requester, addressee, status, created_at").or(`requester.eq.${me},addressee.eq.${me}`);
+    if (friendsError) throw new Error("friends_read_failed");
     const list = rows ?? [];
     const otherIds = list.map((r) => (r.requester === me ? r.addressee : r.requester));
-    const { data: players } = otherIds.length ? await a.from("players").select(COLS).in("id", otherIds) : { data: [] };
+    const { data: players, error: playersError } = otherIds.length ? await a.from("players").select(COLS).in("id", otherIds) : { data: [], error: null };
+    if (playersError) throw new Error("friends_read_failed");
     const games = otherIds.length ? await allMatches(a, me) : [];
     return list.map((r) => {
       const otherId = r.requester === me ? r.addressee : r.requester;
@@ -126,8 +129,12 @@ export const respondFriend = createServerFn({ method: "POST" })
     if (!f || (f.requester !== me && f.addressee !== me)) throw new Error("not_found");
     if (data.action === "accept") {
       if (f.addressee !== me) throw new Error("forbidden");
-      await a.from("friendships").update({ status: "accepted" }).eq("id", f.id);
-    } else await a.from("friendships").delete().eq("id", f.id);
+      const { error } = await a.from("friendships").update({ status: "accepted" }).eq("id", f.id);
+      if (error) throw new Error("friend_response_failed");
+    } else {
+      const { error } = await a.from("friendships").delete().eq("id", f.id);
+      if (error) throw new Error("friend_remove_failed");
+    }
     return { ok: true };
   });
 
@@ -139,8 +146,10 @@ export const saveProfilePhoto = createServerFn({ method: "POST" })
     await enforceAbuseLimit("photo_uploads", requestSubject(me));
     const path = `${me}/avatar.jpg`;
     if (data.jpeg === null) {
-      await a.storage.from("profile-photos").remove([path]);
-      await a.from("players").update({ avatar: "♞" }).eq("id", me);
+      const { error: removeError } = await a.storage.from("profile-photos").remove([path]);
+      if (removeError) throw new Error("photo_delete_failed");
+      const { error: updateError } = await a.from("players").update({ avatar: "♞" }).eq("id", me);
+      if (updateError) throw new Error("photo_save_failed");
       return { avatar: "♞" };
     }
     const bytes = Uint8Array.from(atob(data.jpeg), (c) => c.charCodeAt(0));
@@ -165,11 +174,12 @@ export const getProfilePhoto = createServerFn({ method: "POST" })
 
 /** Rates a finished computer game once per local game id against the level's fixed rating. */
 export const rateComputerGame = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => Cred.extend({ gameId: z.string().uuid(), level: z.enum(["beginner", "medium", "hard", "master"]), score: z.union([z.literal(0), z.literal(0.5), z.literal(1)]) }).parse(d))
+  .inputValidator((d: unknown) => Cred.extend({ gameId: z.string().uuid(), level: z.enum(["beginner", "medium", "hard", "master"]), score: z.union([z.literal(0), z.literal(0.5), z.literal(1)]), counts: z.boolean().default(true) }).parse(d))
   .handler(async ({ data }) => {
     const { a, me } = await auth(data);
     await enforceAbuseLimit("computer_ratings", requestSubject(me));
-    const { data: row, error } = await a.rpc("rate_chess_computer", { p_player: me, p_event: data.gameId, p_bot: COMPUTER_RATINGS[data.level], p_score: data.score }).maybeSingle();
-    if (error || !row) return null;
+    const { data: row, error } = await a.rpc("rate_chess_computer_finished", { p_player: me, p_event: data.gameId, p_bot: COMPUTER_RATINGS[data.level], p_score: data.score, p_counts: data.counts ?? true }).maybeSingle();
+    if (error) throw new Error("computer_rating_failed");
+    if (!row) return null;
     return { rating: row.rating, delta: row.delta, games: row.games };
   });

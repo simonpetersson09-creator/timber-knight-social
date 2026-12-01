@@ -2,7 +2,7 @@
 import { Chess } from "chess.js";
 import { z } from "zod";
 import { translate, type Key } from "@/lib/i18n/translate";
-import { moveDeadline } from "@/lib/online-rules";
+import { moveDeadline, onlineGameCountsForStats } from "@/lib/online-rules";
 import { timeoutWinner } from "@/lib/chess-rules";
 import { allowsNotification } from "@/lib/notification-preferences";
 import { getRequestHeader } from "@tanstack/react-start/server";
@@ -169,7 +169,8 @@ export async function allMatches(a: DB, me: string) {
     if (error) throw new Error("stats_read_failed");
     for (const g of data ?? []) reasons.set(g.id, g.end_reason);
   }
-  return rows.map((r) => ({ ...r, end_reason: r.game_id ? reasons.get(r.game_id) ?? null : null }));
+  return rows.map((r) => ({ ...r, end_reason: r.game_id ? reasons.get(r.game_id) ?? null : null }))
+    .filter((r) => onlineGameCountsForStats({ status: "finished", result: r.result, end_reason: r.end_reason }));
 }
 
 /** Expires stale games and returns only confirmed changes; a deadline can safely defer the rest. */
@@ -190,7 +191,8 @@ export async function sweepGames(a: DB, rows: GameRow[], deadline?: number): Pro
       if (expired || d === "timeout") {
         if (await finishTimedOutGame(a, g)) { changed++; g.status = "finished"; }
       } else if (d === "remind" && !g.reminded && toMove) {
-        const { data, error } = await a.from("games").update({ reminded: true }).eq("id", g.id).eq("status", "active").eq("reminded", false).select("id");
+        const { data, error } = await a.from("games").update({ reminded: true }).eq("id", g.id).eq("status", "active").eq("reminded", false)
+          .eq("fen", g.fen).eq("last_move_at", g.last_move_at).select("id");
         if (error) throw new Error("game_reminder_failed");
         if (data?.length) {
           changed++;

@@ -29,6 +29,46 @@ describe("local statistics", () => {
     deleteGame(game.id);
     expect(getStats()).toMatchObject({ played: 0, wins: 0, losses: 0, draws: 0 });
   });
+  it("does not reset the 48-hour deadline on resume, clock checkpoint or draw offer", () => {
+    vi.useFakeTimers({ now: 0 });
+    try {
+      const game = createGame({ mode: "ai", level: "beginner", human: "w", clock: null });
+      if (!game) throw new Error("Expected game");
+      vi.setSystemTime(47 * 3600_000);
+      saveGame({ ...game, drawOffers: { w: 1, b: 0 } });
+      expect(getGame(game.id)?.updatedAt).toBe(0);
+      saveGame(checkpointClock(game, "w", Date.now(), false));
+      vi.setSystemTime(48 * 3600_000);
+      expect(getGame(game.id)).toBeNull();
+    } finally { vi.useRealTimers(); }
+  });
+  it("starts a fresh 48 hours only after an actual move", () => {
+    vi.useFakeTimers({ now: 0 });
+    try {
+      const game = createGame({ mode: "ai", level: "beginner", human: "w", clock: null });
+      if (!game) throw new Error("Expected game");
+      vi.setSystemTime(47 * 3600_000);
+      saveGame({ ...game, pgn: "1. e4" });
+      expect(getGame(game.id)?.updatedAt).toBe(47 * 3600_000);
+      vi.setSystemTime(95 * 3600_000 - 1);
+      expect(getGame(game.id)).not.toBeNull();
+      vi.setSystemTime(95 * 3600_000);
+      expect(getGame(game.id)).toBeNull();
+    } finally { vi.useRealTimers(); }
+  });
+  it("never expires a completed result awaiting durable statistics", () => {
+    vi.useFakeTimers({ now: 0 });
+    try {
+      const game = createGame({ mode: "ai", level: "beginner", human: "w", clock: null });
+      if (!game) throw new Error("Expected game");
+      saveGame({ ...game, completion: { winner: null, reason: "draw" } });
+      vi.setSystemTime(49 * 3600_000);
+      const restored = getGame(game.id);
+      if (!restored) throw new Error("Expected recoverable result");
+      expect(completeSavedGame(restored, "draw", true).stored).toBe(true);
+      expect(getStats().draws).toBe(1);
+    } finally { vi.useRealTimers(); }
+  });
   it("resigned computer games do not change any statistics", () => {
     recordResult("1", "win", "beginner");
     recordResult("2", "loss", "beginner", false);

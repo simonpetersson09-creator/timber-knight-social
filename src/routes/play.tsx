@@ -163,7 +163,7 @@ function Play() {
     setRatingResult(null);
     if (s.mode === "ai" && (s.level === "beginner" || s.level === "medium" || s.level === "hard" || s.level === "master")) {
       // Server rates each local game id once, so a recovered finish never double-counts.
-      void submitRating({ gameId: s.id, level: s.level, score: outcome === "win" ? 1 : outcome === "draw" ? 0.5 : 0 })
+      void submitRating({ gameId: s.id, level: s.level, score: outcome === "win" ? 1 : outcome === "draw" ? 0.5 : 0, counts: res.reason === "checkmate" || res.reason === "draw" })
         .then((r) => { if (r && finishedGame.current === s.id) { setRatingResult(r); reloadMe.current(true); } }).catch(() => {});
     }
     // Keep an explicit ending too: an agreed draw cannot be inferred from the final PGN.

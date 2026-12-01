@@ -4,6 +4,7 @@ import { formatDelta, formatRating } from "@/lib/rating";
 import { GameClock } from "@/components/GameClock";
 import { CapturedPieces } from "@/components/CapturedPieces";
 import { MoveHistory } from "@/components/MoveHistory";
+import { MoveDeadline } from "@/components/MoveDeadline";
 import { gameAtPly, lastMoveOf } from "@/lib/game-presentation";
 import { shouldShowMoveHints } from "@/lib/board-interaction";
 import { Button } from "@/components/ui/button";
@@ -433,10 +434,10 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
                 <div className="friend-code">{g.code}</div>
                 <div className="size-40">{qr && <img src={qr} alt={t("lobbyCode")} className="size-40 rounded-xl" />}</div>
                 <button className="action-btn action-gold" disabled={sharingLink} onClick={() => void shareLobby()}><Share2 className="size-5" /> {t("shareLink")}</button>
-                <p className="text-xs text-muted-foreground">{t("lobbyValid")}</p>
+                <MoveDeadline expiresAt={g.expires_at} />
               </>
             )}
-            {g.kind === "invite" && <p className="text-xs text-muted-foreground">{t("inviteValid")}</p>}
+            {g.kind === "invite" && <MoveDeadline expiresAt={g.expires_at} />}
             <div className="grid w-full grid-cols-2 gap-2">
               {g.host === me && <Button variant="ghost" className="action-btn action-ghost !h-auto min-h-11 !whitespace-normal" disabled={leavingHome} onClick={() => void cancelWaiting()}>{t("cancel")}</Button>}
               <Button asChild variant="ghost" className="action-btn action-ghost !h-auto min-h-11 !whitespace-normal"><Link to="/">{t("goHome")}</Link></Button>
