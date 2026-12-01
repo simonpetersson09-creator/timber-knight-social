@@ -68,10 +68,13 @@ export function validatedGame(value: unknown): SavedGame | null {
   };
 }
 
+/** Unplayed computer games are removed after 48 h without a move. */
+export const SAVED_GAME_TTL_MS = 48 * 60 * 60 * 1000;
+
 export function listGames(): SavedGame[] {
   const raw = read<unknown>(G, []);
   const seen = new Set<string>();
-  const games = (Array.isArray(raw) ? raw : []).map(validatedGame).filter((g): g is SavedGame => g !== null)
+  const games = (Array.isArray(raw) ? raw : []).map(validatedGame).filter((g): g is SavedGame => g !== null && Date.now() - g.updatedAt < SAVED_GAME_TTL_MS)
     .sort((a, b) => b.updatedAt - a.updatedAt).filter((g) => !seen.has(g.id) && !!seen.add(g.id)).slice(0, MAX_SAVED);
   if (JSON.stringify(raw) !== JSON.stringify(games)) write(G, games);
   return games;

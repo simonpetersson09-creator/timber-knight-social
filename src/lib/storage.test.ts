@@ -11,6 +11,16 @@ describe("local statistics", () => {
   it("keeps the no-clock choice for a local two-player rematch", () => {
     expect(rematchConfig({ mode: "local", level: "beginner", human: "w", clock: null })).toEqual({ mode: "local", level: "beginner", human: "w", clock: null });
   });
+  it("removes computer games untouched for 48 hours", () => {
+    vi.useFakeTimers({ now: 0 });
+    const game = createGame({ mode: "ai", level: "beginner", human: "w", clock: null });
+    if (!game) throw new Error("Expected a new game");
+    vi.setSystemTime(48 * 3600_000 - 1);
+    expect(getGame(game.id)).not.toBeNull();
+    vi.setSystemTime(48 * 3600_000);
+    expect(getGame(game.id)).toBeNull();
+    vi.useRealTimers();
+  });
   it("starting, moving, resuming or deleting unfinished games counts zero matches", () => {
     const game = createGame({ mode: "ai", level: "beginner", human: "w", clock: null });
     if (!game) throw new Error("Expected a new game");
