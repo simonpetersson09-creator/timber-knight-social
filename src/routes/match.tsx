@@ -23,7 +23,7 @@ import { useI18n, type Key } from "@/lib/i18n";
 import { getCred, loadMe } from "@/lib/identity";
 import { abandonQuickMatch, cancelGame, createLobby, inviteFriend, joinGame, gameAction, getOnlineGame, makeMove, quickMatch, sendChat } from "@/lib/online.functions";
 import { displayName, flagOf } from "@/lib/profile";
-import { createOnlineReadGuard, onlineGameCountsForStats, QUICK_WAIT_MS, startSequentialPolling } from "@/lib/online-rules";
+import { createOnlineReadGuard, onlineGameCountsForStats, QUICK_WAIT_MS, shouldFallbackQuick, startSequentialPolling } from "@/lib/online-rules";
 import { useBackHandler } from "@/lib/back-handler";
 import { CHECKMATE_RESULT_DELAY_MS, MATCH_NOTICE_MS, MAX_DRAW_OFFERS, PLAY_FALLBACK_NOTICE } from "@/lib/play-motion";
 import { celebrate, feedback } from "@/lib/feedback";
@@ -141,11 +141,12 @@ function QuickStarter({ cancelled, onCreated }: { cancelled: { current: boolean 
   const { level = "medium", clock = 0 } = Route.useSearch();
   const navigate = useNavigate();
   const { t } = useI18n();
+  const startOnce = useRef(createOnceTask<Awaited<ReturnType<typeof quickMatch>>>());
   useEffect(() => {
     let alive = true;
     void (async () => {
       try {
-        const result = await quickMatch({ data: getCred() });
+        const result = await startOnce.current(() => quickMatch({ data: getCred() }));
         if (cancelled.current) {
           void abandonQuickMatch({ data: { ...getCred(), gameId: result.id } }).catch(() => undefined);
           return;
@@ -289,8 +290,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
 
   // Give a late opponent precedence, then cancel once and fall back with the chosen local settings.
   useEffect(() => {
-    if (g?.kind !== "quick" || g.status !== "waiting") return;
-    if (now - started < QUICK_WAIT_MS || fallbackStarted.current) return;
+    if (!g || !shouldFallbackQuick(g.kind, g.status, now - started) || fallbackStarted.current) return;
     fallbackStarted.current = true;
     void (async () => {
       try {
@@ -422,7 +422,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
           <Link to="/" className="action-ghost flex size-11 items-center justify-center rounded-full" aria-label={t("back")}><ArrowLeft className="size-5" /></Link>
           <h1 className="brand-wordmark text-3xl">{g.kind === "lobby" ? t("lobby") : g.kind === "quick" ? t("quickMatch") : t("inviteFriend")}</h1>
         </header>
-        {g.status === "expired" ? <p className="panel w-full p-5">{t("expired")}</p> : (
+        {g.status === "expired" ? <p className="panel w-full p-5">{t(g.kind === "quick" ? "noOpponent" : "expired")}</p> : (
           <div className="panel flex w-full flex-col items-center gap-3 p-5">
             <div className="searching"><Piece color="w" type="n" className="size-14" /></div>
             {g.kind === "quick" && <p className="font-semibold">{t("searching")} {remainS}s</p>}

@@ -6,6 +6,11 @@ export const LOBBY_TTL_MS = 6 * HOUR;
 export const MOVE_LIMIT_MS = 48 * HOUR;
 export const MOVE_REMIND_MS = 24 * HOUR;
 export const QUICK_WAIT_MS = 20_000;
+
+/** An expired search is a normal no-opponent outcome, not an expired chess game. */
+export function shouldFallbackQuick(kind: string, status: string, elapsed: number): boolean {
+  return kind === "quick" && (status === "expired" || (status === "waiting" && elapsed >= QUICK_WAIT_MS));
+}
 export const REMINDER_DAYS = 7;
 export const REMINDER_HOUR = 18;
 export const RATE_AT = [5, 15, 35] as const; // after 5, then +10, then +20 — max 3 asks
