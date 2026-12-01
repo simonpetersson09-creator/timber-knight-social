@@ -22,6 +22,7 @@ export type Database = {
           subject_hash: string
           window_started_at: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           blocked_until?: string | null
@@ -44,6 +45,7 @@ export type Database = {
           platform: string
           player: string
         }
+        ComputedFields: never
         Insert: {
           day: string
           platform: string
@@ -75,6 +77,7 @@ export type Database = {
           platform: string
           player: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           detail?: string | null
@@ -113,6 +116,7 @@ export type Database = {
           player: string
           score: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           delta: number
@@ -145,6 +149,7 @@ export type Database = {
           requester: string
           status: string
         }
+        ComputedFields: never
         Insert: {
           addressee: string
           created_at?: string
@@ -184,6 +189,7 @@ export type Database = {
           phrase: number
           player: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           game_id: string
@@ -238,6 +244,7 @@ export type Database = {
           updated_at: string
           white: string | null
         }
+        ComputedFields: never
         Insert: {
           black?: string | null
           code?: string | null
@@ -320,6 +327,7 @@ export type Database = {
           owner: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           expires_at: string
           name: string
@@ -346,6 +354,7 @@ export type Database = {
           result: string
           white: string
         }
+        ComputedFields: never
         Insert: {
           black: string
           counts?: boolean
@@ -420,6 +429,7 @@ export type Database = {
           secret_hash: string
           tz: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar?: string
           country?: string | null
@@ -481,24 +491,25 @@ export type Database = {
           attempts: number
           available_at: string
           created_at: string
-          data: Json
+          data: NonNullable<Json>
           event_key: string
           id: string
           message_key: string
-          params: Json
+          params: NonNullable<Json>
           player: string
           sent_at: string | null
           status: string
         }
+        ComputedFields: never
         Insert: {
           attempts?: number
           available_at?: string
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           event_key: string
           id?: string
           message_key: string
-          params?: Json
+          params?: NonNullable<Json>
           player: string
           sent_at?: string | null
           status?: string
@@ -507,11 +518,11 @@ export type Database = {
           attempts?: number
           available_at?: string
           created_at?: string
-          data?: Json
+          data?: NonNullable<Json>
           event_key?: string
           id?: string
           message_key?: string
-          params?: Json
+          params?: NonNullable<Json>
           player?: string
           sent_at?: string | null
           status?: string
@@ -553,6 +564,7 @@ export type Database = {
         }
         Returns: Record<string, unknown>
       }
+      chess_rd_aged: { Args: { p_last: string; p_rd: number }; Returns: number }
       claim_chess_job: {
         Args: { p_job: string; p_lease_seconds: number; p_owner: string }
         Returns: boolean
@@ -563,11 +575,11 @@ export type Database = {
           attempts: number
           available_at: string
           created_at: string
-          data: Json
+          data: NonNullable<Json>
           event_key: string
           id: string
           message_key: string
-          params: Json
+          params: NonNullable<Json>
           player: string
           sent_at: string | null
           status: string

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COMPUTER_RATINGS, formatDelta, formatRating, glicko } from "./rating";
+import { agedRd, COMPUTER_RATINGS, formatDelta, formatRating, glicko } from "./rating";
 
 describe("rating", () => {
   it("new players start at 1500 and rating shows without question mark", () => {
@@ -35,4 +35,10 @@ describe("rating", () => {
 it("rating changes at most 100 per game", () => {
   expect(glicko(1500, 350, 800, 50, 0).r).toBeCloseTo(1400);
   expect(glicko(1500, 350, 2500, 50, 1).r).toBeCloseTo(1600);
+});
+
+it("uncertainty grows back after inactivity, capped at start level", () => {
+  expect(agedRd(60, 0)).toBe(60);
+  expect(agedRd(60, 30)).toBeGreaterThan(110);
+  expect(agedRd(60, 400)).toBe(350);
 });

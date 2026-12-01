@@ -22,3 +22,8 @@ export function formatRating(rating: number | null | undefined, games: number | 
 }
 
 export const formatDelta = (d: number) => (d > 0 ? `+${d}` : d < 0 ? `−${-d}` : "±0");
+
+/** Rating deviation grows with inactivity (Glicko-1 step 1) so long-idle ratings can move again; mirrors public.chess_rd_aged. */
+export function agedRd(rd: number, daysIdle: number) {
+  return Math.min(350, Math.sqrt(rd * rd + 326 * Math.max(0, daysIdle)));
+}

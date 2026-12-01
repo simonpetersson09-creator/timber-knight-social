@@ -516,6 +516,12 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
     <GameClock time={g.status === "active" && turn === c ? `${deadlineH}h` : "48h"} color={c}
       active={g.status === "active" && turn === c ? (c === myColor ? "you" : "opp") : undefined} />
   );
+  const turnLabel = (c: "w" | "b") => {
+    if (g.status !== "active" || turn !== c) return null;
+    const pid = c === myColor ? me : oppId;
+    const p = pid ? players[pid] : null;
+    return <div role="status" aria-live="polite" className="tray-turn" data-mine={c === myColor}><span>{t("nameTurn", { name: p ? displayName(p) : "…" })}</span></div>;
+  };
   const myDrawOffers = myColor === "w" ? g.draw_offers_w : g.draw_offers_b;
   const reasonText = g.end_reason === "resign" ? t("resignNoStats") : g.end_reason === "timeout" && g.result !== "d" ? t("inactiveLoss") : g.end_reason === "checkmate" ? t("checkmate") : t("draw");
   const title = g.end_reason === "resign"
@@ -535,14 +541,10 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
       </header>
       <div className="play-col relative">
         <div className="player-top">
-          {g.status === "active" && <div role="status" aria-live="polite" className={`flex min-h-7 items-center justify-center gap-2 text-center text-base font-bold ${myTurn ? "text-primary" : "text-foreground"}`}>
-            <span aria-hidden="true">{myTurn ? "↓" : "↑"}</span>
-            {myTurn ? t("yourTurn") : t("opponentTurn")}
-          </div>}
-          <div className="player-profile-line">{card(oppId, myColor === "w" ? "b" : "w")}{clock(myColor === "w" ? "b" : "w")}</div><CapturedPieces game={boardGame} mine={myColor === "w" ? "b" : "w"} />
+          <div className="player-profile-line">{card(oppId, myColor === "w" ? "b" : "w")}{clock(myColor === "w" ? "b" : "w")}</div><div className="relative"><CapturedPieces game={boardGame} mine={myColor === "w" ? "b" : "w"} />{turnLabel(myColor === "w" ? "b" : "w")}</div>
         </div>
         <ChessBoard key={reviewing ? `review-${reviewPly}` : "live"} game={boardGame} orientation={myColor} showHints={shouldShowMoveHints("online", null)} disabled={reviewing || !myTurn || !!promo} lastMove={lastMoveOf(boardGame)} onMove={onBoardMove} />
-        <div className="player-bottom"><CapturedPieces game={boardGame} mine={myColor} /><div className="player-profile-line">{clock(myColor)}{card(me, myColor)}</div></div>
+        <div className="player-bottom"><div className="relative"><CapturedPieces game={boardGame} mine={myColor} />{turnLabel(myColor)}</div><div className="player-profile-line">{clock(myColor)}{card(me, myColor)}</div></div>
         <BoardNotice notice={notice} />
         {bubble && <div className="chat-bubble" data-mine={bubble.mine}>{bubble.text}</div>}
       </div>

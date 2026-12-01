@@ -134,6 +134,13 @@
       "when": 1796072267857,
       "tag": "0018_leaderboard_computer_games",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796117863694,
+      "tag": "0019_rating_rd_inactivity",
+      "breakpoints": true
     }
   ]
 }

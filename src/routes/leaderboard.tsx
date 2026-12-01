@@ -78,13 +78,13 @@ function Leaderboard() {
     ? [[t("played"), stats.played], [t("wins"), stats.wins], [t("draws"), stats.draws], [t("winRate"), `${stats.winRate}%`], [t("streak"), stats.streak]]
     : [];
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-4 px-5 pt-[calc(20px+env(safe-area-inset-top))] pb-[calc(32px+env(safe-area-inset-bottom))]">
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-3 px-5 pt-[calc(20px+env(safe-area-inset-top))] pb-[calc(32px+env(safe-area-inset-bottom))]">
       <PageHeader title={t("stats")} />
-      <section className="flex flex-col gap-2">
-        <p className="lb-section-title">{t("onlineStats")}</p>
-        <div className="lb-card">
+      <section className="flex flex-col gap-1">
+        <p className="lb-section-title">{t("onlineStats")} · {t("allTime")}</p>
+        <div className="stat-grid">
           {(statRows.length ? statRows : [[t("played"), "…"]] as [string, string][]).map(([l, n]) => (
-            <div key={l} className="lb-row"><span className="lb-label">{l}</span><span className="lb-value">{n}</span></div>
+            <div key={l} className="stat-cell"><div className="stat-num">{n}</div><div className="stat-label truncate">{l}</div></div>
           ))}
         </div>
       </section>
