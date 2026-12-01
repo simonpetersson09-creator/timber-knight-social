@@ -1,5 +1,10 @@
 # Mr B Chess – roadmap (från genomgång av Yatzy, Ludo, Sudoku, Ord)
 
+## Översättningskontroll 1 december
+- [x] Granska alla 40 språk för saknade texter och felaktiga namn-/sifferplatshållare
+- [x] Rätta äldre färgbeskrivningar, lobbyns giltighetstid och svenska/engelska bannerhänvisningar; rätta turtext för Du och svenska namn som slutar på s/x/z
+- [x] 84 språktester godkända; alla 40 språk valda genom appens språkval och kontrollerade på startsida/regler; turtexter verifierade utan sidfel
+
 ## Nivåjustering efter granskning 1 december
 - [x] Nybörjare undviker enkla pjäsförluster även vid slumpdrag, utan ändrat sökdjup eller slumpandel
 - [x] Svår och Proffs använder varsin lokal reservnivå; Stockfish-inställningar och ratingvärden behålls

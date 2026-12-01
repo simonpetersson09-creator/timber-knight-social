@@ -9,7 +9,15 @@ const ALL = { ...EUROPE, ...ASIA };
 describe("translations", () => {
   it("has exactly 40 languages", () => expect(LANGUAGES.length).toBe(40));
   it.each(LANGUAGES.map((l) => l.code))("%s has every text", (code) => {
-    expect(ALL[code]?.length).toBe(KEYS.length);
+    const texts = ALL[code];
+    expect(texts?.length).toBe(KEYS.length);
+    if (!texts) throw new Error(`Missing locale: ${code}`);
+    for (const [index, key] of KEYS.entries()) {
+      const text = texts[index];
+      expect(text?.trim().length, `${code}.${key}`).toBeGreaterThan(0);
+      const placeholders = (value: string) => [...value.matchAll(/\{([A-Za-z][A-Za-z0-9]*)\}/g)].map((match) => match[1]).sort();
+      expect(placeholders(text ?? ""), `${code}.${key}`).toEqual(placeholders(ALL["en"]?.[index] ?? ""));
+    }
   });
   it("maps device languages", () => {
     expect(resolveDeviceLang(["nb-NO"])).toBe("no");
