@@ -29,8 +29,7 @@ import { noteGameFinished, setGameplayActive, showPostMatchAd } from "@/lib/ads"
 import { onGameFinished } from "@/lib/rate";
 import { checkpointClock, completeSavedGame, createGame, deleteGame, getGame, rematchConfig, saveGame, type Color, type SavedGame } from "@/lib/storage";
 import { ResultShareButton } from "@/components/ResultShareButton";
-import { rateComputerGame } from "@/lib/players.functions";
-import { getCred } from "@/lib/identity";
+import { submitRating } from "@/lib/pending-ratings";
 import { COMPUTER_RATINGS, formatDelta, formatRating } from "@/lib/rating";
 
 export const Route = createFileRoute("/play")({
@@ -163,9 +162,9 @@ function Play() {
     setReviewPly(null);
     const outcome = res.winner === null ? "draw" : res.winner === s.human ? "win" : "loss";
     setRatingResult(null);
-    if (s.mode === "ai") {
+    if (s.mode === "ai" && (s.level === "beginner" || s.level === "medium" || s.level === "hard" || s.level === "master")) {
       // Server rates each local game id once, so a recovered finish never double-counts.
-      void rateComputerGame({ data: { ...getCred(), gameId: s.id, level: s.level, score: outcome === "win" ? 1 : outcome === "draw" ? 0.5 : 0 } })
+      void submitRating({ gameId: s.id, level: s.level, score: outcome === "win" ? 1 : outcome === "draw" ? 0.5 : 0 })
         .then((r) => { if (r && finishedGame.current === s.id) { setRatingResult(r); reloadMe.current(true); } }).catch(() => {});
     }
     // Keep an explicit ending too: an agreed draw cannot be inferred from the final PGN.

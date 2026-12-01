@@ -95,3 +95,10 @@ export function startSequentialPolling(task: () => Promise<void>, delayMs = 2000
 export function webPathAllowed(path: string): boolean {
   return ["/join", "/legal", "/rules", "/admin", "/add"].some((p) => path === p || path.startsWith(p + "/"));
 }
+
+/** A quick search may be withdrawn while waiting, or right after pairing before any move, so nobody is left in an unplayed match. */
+export function canAbandonQuick(game: { kind: string; status: string; host: string | null; white: string | null; black: string | null; pgn: string | null }, me: string): boolean {
+  if (game.kind !== "quick") return false;
+  if (game.status === "waiting") return game.host === me;
+  return game.status === "active" && !game.pgn && (game.white === me || game.black === me);
+}

@@ -62,3 +62,6 @@ use the editor.
 - Leaderboard views re-read on focus, visibility and result changes and retain cached results on read failure, so stale or failed requests never masquerade as empty statistics.
 
 - Online and computer "played" statistics count only real finishes (checkmate/draw); resignations, clock losses and 48h inactivity timeouts are excluded, matching the user's rule that only completed games show.
+- Computer-game ratings go through a device-local retry queue (src/lib/pending-ratings.ts) flushed on start/foreground/online; server dedupe per game id makes resends safe so offline finishes still count.
+- Cancelling quick play also deletes a just-paired quick match before its first move (canAbandonQuick), so no opponent is left in an unplayed game.
+- iPad landscape (≥1000px wide, ≥700px high) puts the board left and moves/actions in a right column; portrait keeps the phone layout.

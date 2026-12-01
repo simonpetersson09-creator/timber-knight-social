@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { Chess } from "chess.js";
 import { z } from "zod";
-import { canCloseOnlineGame, LOBBY_TTL_MS, MOVE_LIMIT_MS, statsFor, type MatchRow } from "./online-rules";
+import { canAbandonQuick, canCloseOnlineGame, LOBBY_TTL_MS, MOVE_LIMIT_MS, statsFor, type MatchRow } from "./online-rules";
 import { automaticDrawReason } from "./chess-rules";
 import { Cred, PLAYER_COLS, allMatches, auth, deliverPushBatch, enforceAbuseLimit, finishGame, finishTimedOutGame, nameOf, notify, requestSubject, sweepGames, type DB } from "./server/core";
 
@@ -125,20 +125,22 @@ export const quickMatch = createServerFn({ method: "POST" })
     return { id: row.id, status: row.status };
   });
 
-/** A quick-search exit deletes only a still-waiting row, never a newly active match. */
+/** A quick-search exit removes a waiting row, or a just-paired match before any move, for both players. */
 export const abandonQuickMatch = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => Cred.extend({ gameId: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
     const { a, me } = await auth(data);
-    const { data: g } = await a.from("games").select("id, status, host, kind").eq("id", data.gameId).maybeSingle();
-    if (!g || g.kind !== "quick" || g.host !== me) return { status: "expired" as const };
-    if (g.status !== "waiting") return { status: g.status };
-    const { data: removed, error } = await a.from("games").delete()
-      .eq("id", g.id).eq("kind", "quick").eq("host", me).eq("status", "waiting").select("id");
+    const { data: g } = await a.from("games").select("id, status, host, kind, white, black, pgn").eq("id", data.gameId).maybeSingle();
+    if (!g) return { status: "expired" as const };
+    if (!canAbandonQuick(g, me)) return { status: g.kind === "quick" && g.host !== me && g.status === "waiting" ? "expired" as const : g.status };
+    let del = a.from("games").delete().eq("id", g.id).eq("kind", "quick").eq("status", g.status);
+    del = g.status === "waiting" ? del.eq("host", me) : del.or("pgn.is.null,pgn.eq.");
+    const { data: removed, error } = await del.select("id");
     if (error) throw new Error("quick_match_close_failed");
     if (removed?.length) return { status: "expired" as const };
-    const { data: fresh } = await a.from("games").select("status").eq("id", g.id).maybeSingle();
-    return { status: fresh?.status ?? "expired" };
+    const { data: fresh } = await a.from("games").select("id, status, host, kind, white, black, pgn").eq("id", g.id).maybeSingle();
+    if (!fresh) return { status: "expired" as const };
+    return { status: fresh.status };
   });
 
 export const getOnlineGame = createServerFn({ method: "POST" })

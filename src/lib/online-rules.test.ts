@@ -84,3 +84,18 @@ describe("online rules", () => {
     }
   });
 });
+
+import { canAbandonQuick } from "./online-rules";
+describe("canAbandonQuick", () => {
+  const base = { kind: "quick", host: "a", white: "a", black: "b", pgn: "" };
+  it("lets the host withdraw a waiting search", () => { expect(canAbandonQuick({ ...base, status: "waiting", white: null, black: null }, "a")).toBe(true); });
+  it("cancels a paired match for either player before the first move", () => {
+    expect(canAbandonQuick({ ...base, status: "active" }, "a")).toBe(true);
+    expect(canAbandonQuick({ ...base, status: "active" }, "b")).toBe(true);
+  });
+  it("keeps a match once a move is played", () => { expect(canAbandonQuick({ ...base, status: "active", pgn: "1. e4" }, "a")).toBe(false); });
+  it("ignores outsiders and other game kinds", () => {
+    expect(canAbandonQuick({ ...base, status: "active" }, "c")).toBe(false);
+    expect(canAbandonQuick({ ...base, kind: "lobby", status: "active" }, "a")).toBe(false);
+  });
+});

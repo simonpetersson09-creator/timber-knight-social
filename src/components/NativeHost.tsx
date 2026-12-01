@@ -10,6 +10,7 @@ import { resumePush } from "@/lib/push";
 import { adForegroundActive } from "@/lib/ad-rules";
 import { flushReports, report } from "@/lib/report";
 import { loadMe } from "@/lib/identity";
+import { flushPendingRatings } from "@/lib/pending-ratings";
 
 /** App-wide native behaviour: navigation, ads, push and error reports. */
 export function NativeHost() {
@@ -32,8 +33,10 @@ export function NativeHost() {
   useEffect(() => {
     if (!allowsGameplayRuntime()) return;
     if (!opened.current) { opened.current = true; report("play", "app_opened"); }
+    const syncRatings = () => { void flushPendingRatings().then((sent) => { if (sent) void loadMe(true).catch(() => {}); }); };
     void loadMe().catch(() => {});
-    const foreground = () => { if (document.visibilityState === "visible") { void loadMe(true).catch(() => {}); void flushReports(); } };
+    syncRatings();
+    const foreground = () => { if (document.visibilityState === "visible") { void loadMe(true).catch(() => {}); void flushReports(); syncRatings(); } };
     const heartbeat = setInterval(foreground, 60_000);
     window.addEventListener("online", foreground);
     document.addEventListener("visibilitychange", foreground);
