@@ -17,9 +17,9 @@ export const Route = createFileRoute("/leaderboard")({
   head: () => ({
     meta: [
       { title: "Statistik – Mr B Chess" },
-      { name: "description", content: "Världens och ditt lands bästa schackspelare, din onlinestatistik och månadens flitigaste." },
+      { name: "description", content: "Världens och ditt lands bästa schackspelare, din statistik och månadens flitigaste." },
       { property: "og:title", content: "Statistik – Mr B Chess" },
-      { property: "og:description", content: "Världens och ditt lands bästa schackspelare, din onlinestatistik och månadens flitigaste." },
+      { property: "og:description", content: "Världens och ditt lands bästa schackspelare, din statistik och månadens flitigaste." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

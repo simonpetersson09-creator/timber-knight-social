@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { Chess } from "chess.js";
 import { z } from "zod";
-import { canAbandonQuick, canCloseOnlineGame, LOBBY_TTL_MS, MOVE_LIMIT_MS, statsFor, type MatchRow } from "./online-rules";
+import { canAbandonQuick, canCloseOnlineGame, LOBBY_TTL_MS, MOVE_LIMIT_MS, statsFor, computerMatchRows, mergeMatchRows, type MatchRow } from "./online-rules";
 import { automaticDrawReason } from "./chess-rules";
 import { Cred, PLAYER_COLS, allMatches, auth, deliverPushBatch, enforceAbuseLimit, finishGame, finishTimedOutGame, nameOf, notify, requestSubject, sweepGames, type DB } from "./server/core";
 
@@ -249,7 +249,15 @@ export const myOnlineStats = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => Cred.parse(d))
   .handler(async ({ data }) => {
     const { a, me } = await auth(data);
-    return statsFor(me, await allMatches(a, me) as MatchRow[]);
+    const online = await allMatches(a, me) as MatchRow[];
+    const computer: MatchRow[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data: rows, error } = await a.from("computer_ratings").select("score, created_at").eq("player", me).eq("counts", true).not("score", "is", null).order("created_at", { ascending: false }).range(from, from + 999);
+      if (error) throw new Error("stats_read_failed");
+      computer.push(...computerMatchRows(me, rows ?? []));
+      if (!rows || rows.length < 1000) break;
+    }
+    return statsFor(me, mergeMatchRows(online, computer));
   });
 
 export const getLeaderboard = createServerFn({ method: "POST" })

@@ -58,6 +58,19 @@ export function statsFor(me: string, rows: MatchRow[]): OnlineStats {
   return { played: res.length, wins, losses: res.filter((r) => r === "l").length, draws: res.filter((r) => r === "d").length, winRate: res.length ? Math.round((wins / res.length) * 100) : 0, streak };
 }
 
+/** Finished computer games (rated, counted) as match rows against a virtual opponent. */
+export function computerMatchRows(me: string, rows: { score: number | string | null; created_at: string }[]): MatchRow[] {
+  return rows.filter((r) => r.score !== null).map((r) => {
+    const s = Number(r.score);
+    return { white: me, black: "computer", result: s === 1 ? "w" : s === 0 ? "b" : "d", counts: true, finished_at: r.created_at };
+  });
+}
+
+/** Online and computer results combined, newest first so the streak is correct. */
+export function mergeMatchRows(a: MatchRow[], b: MatchRow[]): MatchRow[] {
+  return [...a, ...b].sort((x, y) => Date.parse(y.finished_at) - Date.parse(x.finished_at));
+}
+
 /** Player whose move timed out loses; reminder once halfway. */
 export function moveDeadline(lastMoveAt: number, now: number): "ok" | "remind" | "timeout" {
   const idle = now - lastMoveAt;

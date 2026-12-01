@@ -99,3 +99,11 @@ describe("canAbandonQuick", () => {
     expect(canAbandonQuick({ ...base, kind: "lobby", status: "active" }, "a")).toBe(false);
   });
 });
+
+import { computerMatchRows, mergeMatchRows, statsFor as statsFor2 } from "./online-rules";
+it("Din statistik counts finished computer games together with online games", () => {
+  const cpu = computerMatchRows("me", [{ score: 1, created_at: "2026-12-01T18:40:00Z" }, { score: "0.5", created_at: "2026-11-01T00:00:00Z" }]);
+  const online = [{ white: "x", black: "me", result: "b" as const, counts: true, finished_at: "2026-11-20T00:00:00Z" }];
+  const s = statsFor2("me", mergeMatchRows(online, cpu));
+  expect(s).toMatchObject({ played: 3, wins: 2, draws: 1, losses: 0, streak: 2 });
+});
