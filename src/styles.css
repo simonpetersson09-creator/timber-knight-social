@@ -382,8 +382,7 @@ h1, h2, h3, h4 { font-family: "Space Grotesk", system-ui, sans-serif; }
 .board-notice[data-tone="info"] svg { color: var(--accent); }
 .board-notice[data-tone="checkmate"] { border-color: color-mix(in oklab, var(--primary) 80%, transparent); box-shadow: 0 14px 40px color-mix(in oklab, var(--background) 80%, transparent), 0 0 24px color-mix(in oklab, var(--primary) 22%, transparent); }
 .play-wordmark { filter: none; font-variation-settings: 'opsz' 28; text-shadow: none; -webkit-font-smoothing: antialiased; }
-.play-back { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 9999px; color: var(--ivory);
-  border: 1.5px solid color-mix(in oklab, var(--primary) 60%, transparent);
+.play-back { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 9999px; color: var(--ivory); border: 0;
   background: radial-gradient(ellipse at 50% 0%, var(--board-frame-glint), transparent 70%), linear-gradient(var(--board-frame-tint), var(--board-frame-tint)), url("./assets/wood-dark.jpg") center/cover, var(--wood-frame);
   box-shadow: inset 0 1px 2px var(--board-frame-glint), inset 0 -3px 6px var(--board-frame-shade), 0 4px 12px var(--board-frame-shade); transition: transform .15s; }
 .play-back:active { transform: scale(.94); }
@@ -519,10 +518,9 @@ body { overscroll-behavior-y: contain; }
 .lobby-scan > span { font-size: 10px; font-weight: 600; color: var(--muted-foreground); }
 
 /* Match-page bottom controls: wooden plaques with gold trim, matching the board frame */
-.game-actions .game-action-button { border: 1.5px solid color-mix(in oklab, var(--primary) 60%, transparent) !important; color: var(--ivory) !important;
+.game-actions .game-action-button { border: 0 !important; color: var(--ivory) !important;
   background: radial-gradient(ellipse at 50% 0%, var(--board-frame-glint), transparent 70%), linear-gradient(var(--board-frame-tint), var(--board-frame-tint)), url("./assets/wood-dark.jpg") center/cover, var(--wood-frame) !important;
   box-shadow: inset 0 1px 2px var(--board-frame-glint), inset 0 -3px 6px var(--board-frame-shade), 0 4px 12px var(--board-frame-shade); text-shadow: 0 1px 1px oklch(0 0 0 / 60%); }
-.game-actions .game-action-resign { border-color: color-mix(in oklab, var(--destructive) 55%, var(--primary)) !important; }
 
 /* Snabbspelssökning – samma upplägg som Mr B Yatzy, med fast 300×250-annonsyta. */
 .quick-search-screen { position: fixed; inset: 0; z-index: 50; overflow-y: auto; background: color-mix(in oklab, var(--background) 95%, transparent); padding: max(12px, env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom)); animation: quick-search-in .25s ease-out; }
