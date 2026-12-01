@@ -40,5 +40,11 @@ it("rating changes at most 100 per game", () => {
 it("uncertainty grows back after inactivity, capped at start level", () => {
   expect(agedRd(60, 0)).toBe(60);
   expect(agedRd(60, 30)).toBeGreaterThan(110);
-  expect(agedRd(60, 400)).toBe(350);
+  expect(agedRd(60, 400)).toBe(150);
+});
+
+test("new player losing to an equal opponent drops clearly less than 100", () => {
+  const d = glicko(1500, 150, 1500, 50, 0).r - 1500;
+  expect(d).toBeLessThan(-20);
+  expect(d).toBeGreaterThan(-70);
 });

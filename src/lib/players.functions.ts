@@ -190,7 +190,7 @@ export const resetMyRating = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => Cred.parse(d))
   .handler(async ({ data }) => {
     const { a, me } = await auth(data);
-    const { error } = await a.from("players").update({ rating: 1500, rating_rd: 350, rated_games: 0 }).eq("id", me);
+    const { error } = await a.from("players").update({ rating: 1500, rating_rd: 150, rated_games: 0 }).eq("id", me);
     if (error) throw new Error("reset_rating_failed");
     return { ok: true };
   });
