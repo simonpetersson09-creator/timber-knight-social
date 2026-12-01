@@ -85,6 +85,7 @@
   --popover: oklch(0.321 0.039 222);
   --popover-foreground: oklch(0.93 0.025 80);
   --primary: oklch(0.753 0.144 72);
+  --gold-deep: oklch(0.46 0.13 60);
   --primary-glow: oklch(0.821 0.105 80);
   --primary-foreground: oklch(0.22 0.035 222);
   --secondary: oklch(0.34 0.039 222);
@@ -563,6 +564,12 @@ body { overscroll-behavior-y: contain; }
 .friend-cmp-up { color: oklch(0.72 0.18 150); }
 .friend-cmp-down { color: var(--destructive); }
 
-.tray-turn { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; pointer-events: none; }
-.tray-turn > span { max-width: 90%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 3px 12px; border-radius: 9999px; font-size: 13px; font-weight: 800; background: color-mix(in oklab, var(--background) 78%, transparent); border: 1px solid color-mix(in oklab, var(--primary) 55%, transparent); color: var(--primary); box-shadow: 0 2px 8px oklch(0 0 0 / 35%); }
-.tray-turn[data-mine="false"] > span { color: var(--foreground); border-color: color-mix(in oklab, var(--foreground) 30%, transparent); }
+.tray-turn { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; gap: clamp(8px, 3cqi, 14px); padding: 0 14px; pointer-events: none; }
+.tray-turn::before, .tray-turn::after { content: ""; flex: 0 1 46px; min-width: 10px; height: 1px; }
+.tray-turn::before { background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--primary) 70%, transparent)); }
+.tray-turn::after { background: linear-gradient(90deg, color-mix(in oklab, var(--primary) 70%, transparent), transparent); }
+.tray-turn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-brand); font-variation-settings: 'opsz' 20; font-weight: 600; font-size: 15px; letter-spacing: 0.05em; color: var(--primary); text-shadow: 0 1px 1px oklch(0 0 0 / 75%), 0 0 6px oklch(0 0 0 / 55%), 0 0 16px oklch(0 0 0 / 40%); }
+.tray-turn[data-mine="false"] { opacity: .8; }
+.captured-tray[data-owner="w"] .tray-turn > span { color: var(--gold-deep); text-shadow: 0 1px 1px oklch(1 0 0 / 40%), 0 0 5px oklch(0 0 0 / 35%); }
+.captured-tray[data-owner="w"] .tray-turn::before { background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--gold-deep) 62%, transparent)); }
+.captured-tray[data-owner="w"] .tray-turn::after { background: linear-gradient(90deg, color-mix(in oklab, var(--gold-deep) 62%, transparent), transparent); }
