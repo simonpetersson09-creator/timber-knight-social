@@ -2,7 +2,8 @@
 
 ## Ny spelare saknas i statistiken 1 december
 - [x] Identifiera tre loggade schackmatt utan motsvarande datorrating; dagens och 30 dagars appenheter kontrollerade
-- [ ] Återställ de tre verifierade snabbspelsresultaten i ordning och kontrollera månads-/årslistan samt ratingens deduplicering
+- [x] Återställ de tre verifierade snabbspelsresultaten i ordning; spelaren har rating 1422, 3 månadspartier och 2 årsvinster, och dubbelleverans ger ingen extra räkning
+- [x] 24 riktade ratingtester och riktig statistikfunktion verifierade; full statistikvy kunde inte laddas i ny webbläsarsession på grund av registreringsspärr, men själva listfunktionen returnerar spelaren korrekt
 
 ## Oförändrad datorstyrka vid motorfel 1 december
 - [x] Pausa vid bestående Stockfish-fel, frys klockan och erbjud Försök igen eller startsidan utan reservdrag; Nybörjare behåller lokal motor
