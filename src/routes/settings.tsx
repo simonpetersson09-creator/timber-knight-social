@@ -117,17 +117,21 @@ function SettingsPage() {
   return <main className="page-screen settings-page space-y-3">
     <PageHeader title={t("settings")} />
     <Section title={t("profile")}>
-      <div className="flex items-center gap-3 py-1">
-        <Button variant="ghost" className="relative size-12 shrink-0 rounded-full border-2 border-primary/30 bg-secondary p-0 text-3xl" disabled={!me || busy} onClick={() => input.current?.click()} aria-label={t("changePhoto")}>
-          <PlayerAvatar avatar={avatar} /><span className="absolute -bottom-1 -right-1 rounded-full bg-primary p-1 text-primary-foreground"><Camera className="size-3" /></span>
-        </Button>
+      <div className="flex items-center gap-4 px-1 py-2">
+        <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-primary/30 bg-secondary text-3xl">
+          <PlayerAvatar avatar={avatar} />
+        </div>
         <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void photo(f); }} />
-        <div className="min-w-0 flex-1"><p className="break-words text-sm font-normal">{me ? displayName(me) : "…"}</p><p className="text-xs text-muted-foreground">{t("rating")}: {me ? formatRating(me.rating, me.rated_games) : "…"}</p><div className="mt-1 flex gap-2">
-          <Button variant="secondary" size="sm" disabled={!me || busy} onClick={() => input.current?.click()}><Camera />{t("changePhoto")}</Button>
-          {avatar.startsWith("photo:") && <Button variant="ghost" size="icon" className="text-destructive" disabled={busy} aria-label={t("removePhoto")} onClick={() => photo(null)}><Trash2 /></Button>}
-        </div></div>
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <p className="text-base font-normal leading-snug [overflow-wrap:anywhere]">{me ? displayName(me) : "…"}</p>
+          <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1 text-xs text-muted-foreground"><span>{t("rating")}</span><span className="text-sm tabular-nums text-primary">{me ? formatRating(me.rating, me.rated_games) : "…"}</span></p>
+        </div>
       </div>
       <div className="settings-rows">
+        <div className="flex min-w-0 items-center">
+          <Button variant="ghost" className="settings-row min-w-0 flex-1" disabled={!me || busy} onClick={() => input.current?.click()}><Camera /><span className="flex-1">{t("changePhoto")}</span><ChevronRight className="size-4 text-muted-foreground" /></Button>
+          {avatar.startsWith("photo:") && <Button variant="ghost" size="icon" className="mr-1 shrink-0 text-destructive" disabled={busy} aria-label={t("removePhoto")} title={t("removePhoto")} onClick={() => photo(null)}><Trash2 /></Button>}
+        </div>
         {editing ? <form className="settings-row" onSubmit={(e) => { e.preventDefault(); void saveProfile(); }}><User /><input className="text-field min-w-0 flex-1" aria-label={t("name")} maxLength={NAME_MAX} value={name} onChange={(e) => setName(e.target.value)} autoFocus /><Button type="submit" size="icon" disabled={busy} aria-label={t("save")}><Check /></Button></form>
           : <Button variant="ghost" className="settings-row" disabled={!me} onClick={() => setEditing(true)}><User /><span>{t("name")}</span><span className="row-value">{me ? displayName(me) : "…"}</span><ChevronRight className="size-4 text-muted-foreground" /></Button>}
         <label className="settings-row"><Globe className="size-4" /><span>{t("country")}</span><select aria-label={t("country")} className="ml-auto min-h-11 min-w-0 max-w-[60%] bg-transparent text-right text-sm text-muted-foreground" disabled={!me || busy} value={country ?? ""} onChange={(e) => void saveProfile(e.target.value || null)}><option value="" className="bg-background">{t("noCountry")}</option>{[...COUNTRIES].sort((a,b) => region(a).localeCompare(region(b), lang)).map((c) => <option key={c} value={c} className="bg-background">{flagOf(c)} {region(c)}</option>)}</select></label>
