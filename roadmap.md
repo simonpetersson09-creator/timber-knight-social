@@ -1,5 +1,9 @@
 # Mr B Chess – roadmap (från genomgång av Yatzy, Ludo, Sudoku, Ord)
 
+## Ny spelare saknas i statistiken 1 december
+- [x] Identifiera tre loggade schackmatt utan motsvarande datorrating; dagens och 30 dagars appenheter kontrollerade
+- [ ] Återställ de tre verifierade snabbspelsresultaten i ordning och kontrollera månads-/årslistan samt ratingens deduplicering
+
 ## Oförändrad datorstyrka vid motorfel 1 december
 - [x] Pausa vid bestående Stockfish-fel, frys klockan och erbjud Försök igen eller startsidan utan reservdrag; Nybörjare behåller lokal motor
 - [x] 89 riktade tester godkända; mobil/iPad verifierade med två misslyckade automatiska försök, ytterligare misslyckad omgång och lyckad manuell återstart med samma ställning/1900. Klockan fryst även vid återgång; fysisk telefon ej provad.
