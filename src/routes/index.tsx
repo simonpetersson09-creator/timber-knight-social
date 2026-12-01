@@ -187,7 +187,7 @@ function Home() {
                 <p className="field-label">{t("level")}</p>
                 <div className="level-grid">
                   {QUICK_LEVELS.map((l) => (
-                    <Button variant="ghost" key={l} className="level-btn" data-active={level === l} onClick={() => setLevel(l)}>{t(l)}</Button>
+                    <Button variant="ghost" key={l} className="level-btn" data-level={l} data-active={level === l} aria-pressed={level === l} onClick={() => setLevel(l)}>{t(l)}</Button>
                   ))}
                 </div>
                 <ClockPicker value={clock} onChange={setClock} />
