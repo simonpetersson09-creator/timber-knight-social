@@ -1,11 +1,34 @@
 import { describe, it, expect, vi } from "vitest";
-import { SF_CFG } from "./stockfish";
+import { SF_CFG, computerMove } from "./stockfish";
+import * as engine from "./engine";
 import { bestMove, LOCAL_LEVEL_CFG } from "./engine";
 import { Chess } from "chess.js";
 const telemetry = vi.hoisted(() => ({ error: vi.fn() }));
 vi.mock("./report", () => ({ reportError: telemetry.error }));
 
 describe("computer levels", () => {
+  it.each(["medium", "hard", "master"] as const)("%s never falls back to local minimax when Stockfish is unavailable", async (level) => {
+    vi.stubGlobal("Worker", undefined);
+    const local = vi.spyOn(engine, "bestMove");
+    const game = new Chess(); game.move("e4");
+    const before = game.pgn();
+    try {
+      await expect(computerMove(game, level)).resolves.toBeNull();
+      expect(local).not.toHaveBeenCalled();
+      expect(game.pgn()).toBe(before);
+    } finally { local.mockRestore(); vi.unstubAllGlobals(); }
+  });
+  it("beginner still plays locally without Stockfish", async () => {
+    vi.stubGlobal("Worker", undefined);
+    try {
+      const game = new Chess(); game.move("e4");
+      const move = await computerMove(game, "beginner");
+      expect(move).not.toBeNull();
+      if (!move) throw new Error("Expected beginner move");
+      game.move(move);
+      expect(game.history()).toHaveLength(2);
+    } finally { vi.unstubAllGlobals(); }
+  });
   it("Proffs plays at full Stockfish strength", () => {
     expect(SF_CFG.master?.options["Skill Level"]).toBe(20);
     expect(SF_CFG.master?.options["UCI_LimitStrength"]).toBe("false");

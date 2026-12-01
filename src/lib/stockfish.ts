@@ -1,6 +1,6 @@
 import { Chess } from "chess.js";
 import wasm from "@/assets/stockfish-wasm.asset.json";
-import type { Level } from "./engine";
+import { bestMove, type Level } from "./engine";
 import { reportError } from "./report";
 
 /** UCI settings per level. Beginner stays on the light local engine (see engine.ts). */
@@ -75,6 +75,22 @@ export function stockfishPosition(game: Chess): string {
   const initial = moves[0]?.before ?? game.fen();
   const base = initial === new Chess().fen() ? "startpos" : `fen ${initial}`;
   return `position ${base}${moves.length ? ` moves ${moves.map((m) => m.from + m.to + (m.promotion ?? "")).join(" ")}` : ""}`;
+}
+
+/** A failed rated engine must never silently substitute a weaker opponent. */
+export async function computerMove(game: Chess, level: Level): Promise<{ from: string; to: string; promotion?: string } | null> {
+  if (level === "beginner") {
+    const move = bestMove(game.fen(), level);
+    return move ? { from: move.from, to: move.to, ...(move.promotion ? { promotion: move.promotion } : {}) } : null;
+  }
+  const uci = await stockfishMove(game, level);
+  if (!uci) return null;
+  const move = { from: uci.slice(0, 2), to: uci.slice(2, 4), ...(uci[4] ? { promotion: uci[4] } : {}) };
+  try { new Chess(game.fen()).move(move); } catch {
+    reportError("computer_engine_invalid_move", `level=${level}`);
+    return null;
+  }
+  return move;
 }
 
 /** Best move in UCI form, or null after a fully cleaned-up engine failure/timeout. */

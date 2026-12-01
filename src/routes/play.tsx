@@ -20,8 +20,8 @@ import { ChessBoard } from "@/components/ChessBoard";
 import { Piece } from "@/components/Piece";
 import { Modal } from "@/components/Modal";
 import { PromotionPicker } from "@/components/PromotionPicker";
-import { bestMove, evaluateFen } from "@/lib/engine";
-import { stockfishMove, preloadStockfish, cancelStockfish } from "@/lib/stockfish";
+import { evaluateFen } from "@/lib/engine";
+import { computerMove, preloadStockfish, cancelStockfish } from "@/lib/stockfish";
 import { AI_MOVE_DELAY_MS } from "@/lib/play-motion";
 import { useI18n } from "@/lib/i18n";
 import { celebrate, feedback } from "@/lib/feedback";
@@ -91,6 +91,9 @@ function Play() {
   const startingNewGameRef = useRef(false);
   const paused = useRef(false);
   const [isPaused, setIsPaused] = useState(false);
+  const engineFailed = useRef(false);
+  const [engineError, setEngineError] = useState(false);
+  const [engineAttempt, setEngineAttempt] = useState(0);
   const savedRef = useRef<SavedGame | null>(null);
   const finishedGame = useRef<string | null>(null);
   const refresh = () => setTick((x) => x + 1);
@@ -111,6 +114,8 @@ function Play() {
     setResult(null);
     setThinking(false);
     setPromo(null);
+    engineFailed.current = false;
+    setEngineError(false);
     setAsk(null);
     setDrawOffers(normalizedDrawOffers(g.drawOffers));
     setShowEnd(false);
@@ -240,11 +245,22 @@ function Play() {
     const started = Date.now();
     let moveTimer: ReturnType<typeof setTimeout> | undefined;
     const timer = setTimeout(async () => {
-      let mv: { from: string; to: string; promotion?: string } | null = null;
-      const uci = await stockfishMove(position, saved.level);
+      const mv = await computerMove(position, saved.level).catch(() => null);
       if (cancelled) return;
-      if (uci) mv = { from: uci.slice(0, 2), to: uci.slice(2, 4), ...(uci[4] ? { promotion: uci[4] } : {}) };
-      else { const m = bestMove(fen, saved.level); if (m) mv = { from: m.from, to: m.to, ...(m.promotion ? { promotion: m.promotion } : {}) }; }
+      if (!mv) {
+        const current = savedRef.current;
+        if (!current || current.id !== saved.id || game.fen() !== fen || finishedGame.current === current.id) return;
+        const next = checkpointClock(current, game.turn(), Date.now(), false);
+        savedRef.current = next;
+        saveGame(next);
+        setSaved(next);
+        engineFailed.current = true;
+        paused.current = true;
+        setIsPaused(true);
+        setThinking(false);
+        setEngineError(true);
+        return;
+      }
       // Keep a natural minimum thinking pause even when the engine answers instantly.
       const wait = Math.max(0, AI_MOVE_DELAY_MS - (Date.now() - started));
       moveTimer = setTimeout(() => {
@@ -254,7 +270,7 @@ function Play() {
       }, wait);
     }, 0);
     return () => { cancelled = true; clearTimeout(timer); if (moveTimer) clearTimeout(moveTimer); cancelStockfish(); setThinking(false); };
-  }, [aiTurn, saved?.id, game.fen()]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [aiTurn, saved?.id, game.fen(), engineAttempt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Clock ticking + timeout
   useEffect(() => {
@@ -275,6 +291,7 @@ function Play() {
   // Persist the debit and anchor synchronously, including same-tick events and route exits.
   useEffect(() => {
     const transition = (running: boolean) => {
+      running = running && !engineFailed.current;
       const current = savedRef.current;
       if (!current || current.id !== id || finishedGame.current === current.id || paused.current === !running) return;
       paused.current = !running;
@@ -306,6 +323,20 @@ function Play() {
       window.removeEventListener("pagehide", onHide);
     };
   }, [id, game]);
+
+  function retryEngine() {
+    const current = savedRef.current;
+    if (!current || !engineFailed.current || finishedGame.current === current.id) return;
+    engineFailed.current = false;
+    setEngineError(false);
+    paused.current = document.visibilityState === "hidden";
+    setIsPaused(paused.current);
+    const next = checkpointClock(current, game.turn(), Date.now(), !paused.current);
+    savedRef.current = next;
+    saveGame(next);
+    setSaved(next);
+    setEngineAttempt((attempt) => attempt + 1);
+  }
 
   function onBoardMove(from: Square, to: Square) {
     const s = savedRef.current;
@@ -454,7 +485,7 @@ function Play() {
 
       <div className="play-col">
         <div className="player-top"><div className="player-profile-line">{card(top)}{clock(top)}</div><div className="relative"><CapturedPieces game={boardGame} mine={top} />{turnLabel(top)}</div></div>
-        <ChessBoard key={reviewing ? `review-${reviewPly}` : "live"} game={boardGame} orientation={human} showHints={shouldShowMoveHints(saved.mode, saved.level)} disabled={reviewing || aiTurn || !!result || !!promo} lastMove={boardLastMove} emphasizeLastMove={reviewing || !!result} onMove={onBoardMove} />
+        <ChessBoard key={reviewing ? `review-${reviewPly}` : "live"} game={boardGame} orientation={human} showHints={shouldShowMoveHints(saved.mode, saved.level)} disabled={reviewing || aiTurn || isPaused || !!result || !!promo} lastMove={boardLastMove} emphasizeLastMove={reviewing || !!result} onMove={onBoardMove} />
         <div className="player-bottom"><div className="relative"><CapturedPieces game={boardGame} mine={bottom} />{turnLabel(bottom)}</div><div className="player-profile-line">{clock(bottom)}{card(bottom)}</div></div>
         <BoardNotice notice={notice} />
       </div>
@@ -477,6 +508,14 @@ function Play() {
           </div>
         )}
       </div>
+
+      <Modal open={engineError} title={t("enginePaused")}>
+        <p role="status" className="mb-4 text-center text-sm">{t("enginePaused")}</p>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Button variant="ghost" className="game-action-button" onClick={retryEngine}>{t("tryAgain")}</Button>
+          <Button variant="ghost" className="game-action-button" onClick={() => void navigate({ to: "/" })}>{t("goHome")}</Button>
+        </div>
+      </Modal>
 
       <PromotionPicker
         open={!!promo}

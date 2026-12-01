@@ -47,7 +47,7 @@ use the editor.
 - Shared GamePlayerCard/CapturedPieces components keep local and online game layouts consistent, with the board centred and actions at the bottom.
 - Capacitor copy/sync hooks configure iOS QR camera and AdMob/ATT permissions plus Android AdMob application metadata and AD_ID automatically; shared full-screen ad policy lives in pure ad-rules.ts, with native SDK orchestration in ads.ts so consent/timing remain testable without affecting chess rules.
 - The chess board uses a flat CSS grid surface with native square hit targets and pre-shaded SVG pieces, not a continuous WebGL loop, to keep mobile rendering lightweight without changing game logic.
-- Stockfish 18 lite runs in a Worker (stockfish.ts): retry failures once with identical position/settings before local fallback, never on cancellation; keeps transient errors from weakening play. Medel/Svår target 1400/1900; Proffs unlimited; beginner uses local minimax.
+- Stockfish runs in a Worker: retry once with identical position/settings, never on cancellation; persistent failure pauses play and clocks until explicit retry, never local fallback. Beginner uses local minimax; this prevents silent strength changes.
 - Android uses `com.mrb.chess` in Capacitor, Gradle, MainActivity and its Firebase client; the existing iOS Xcode project and GoogleService-Info.plist retain `se.shiningdays.mrbchess`, so platform-specific Firebase configuration stays distinct.
 - Short game viewports use normal-flow profiles, trays, board and actions instead of absolute viewport-height budgeting, so scrolling preserves usable board dimensions.
 - Online games use normal-flow profiles and board at all heights so persistent turn information cannot overlap the header or controls.
