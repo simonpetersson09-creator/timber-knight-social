@@ -247,7 +247,7 @@ function OnlineCard({ g, busy, closing, onAccept, onDecline }: { g: OnlineRow; b
     <div className="game-card card-invite">
       <span className="card-chip"><PlayerAvatar avatar={g.opponent?.avatar} /></span>
       <span className="card-body"><span className="card-name">{t("invitedBy", { name })}</span>
-        <span className="card-sub"><span className="card-dot" />{t("inviteValid")}</span></span>
+        <MoveDeadline expiresAt={g.expires_at} /></span>
       <Button variant="ghost" className="card-pill card-pill-action" disabled={busy} onClick={onAccept}>{t("accept")}</Button>
       <Button variant="ghost" className="card-pill" disabled={busy} onClick={onDecline}>{closing ? <Loader2 className="animate-spin" /> : t("decline")}</Button>
     </div>
@@ -257,7 +257,8 @@ function OnlineCard({ g, busy, closing, onAccept, onDecline }: { g: OnlineRow; b
       <Link to="/match" search={{ id: g.id }} className="card-link">
         <span className="card-chip">{g.kind === "lobby" ? <Users /> : <Send />}</span>
         <span className="card-body"><span className="card-name">{g.kind === "lobby" ? t("lobbyOpen", { code: g.code ?? "" }) : name}</span>
-          <span className="card-sub"><span className="card-dot" />{g.kind === "lobby" ? `${t("waitingShort")}…` : t("waitingFor", { name })}</span></span>
+          <span className="card-sub"><span className="card-dot" />{g.kind === "lobby" ? `${t("waitingShort")}…` : t("waitingFor", { name })}</span>
+          <MoveDeadline expiresAt={g.expires_at} /></span>
       </Link>
       <Button variant="ghost" className="card-pill" disabled={busy} onClick={onDecline}>{closing ? <Loader2 className="animate-spin" /> : g.kind === "lobby" ? t("close") : t("cancel")}</Button>
     </div>
