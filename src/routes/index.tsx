@@ -154,6 +154,19 @@ function Home() {
           <p className="brand-tagline">{t("tagline")}</p>
         </motion.div>
 
+        {online.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <p className="field-label text-center">{t("playOnline")}</p>
+            {online.map((g) => <OnlineCard key={g.id} g={g} busy={closingOnline !== null} closing={closingOnline === g.id} onAccept={() => acceptInvite(g.id)} onDecline={() => void closeOnline(g.id)} />)}
+          </div>
+        )}
+        {games.length > 0 && (
+          <div className="flex flex-col gap-2">
+            <p className="field-label text-center">{t("ongoing")}</p>
+            {games.map((g) => <GameCard key={g.id} g={g} onDelete={() => remove(g.id)} />)}
+          </div>
+        )}
+
         <motion.div variants={item} transition={{ duration: 0.45, ease: "easeOut" }} className="flex flex-col gap-[7px]">
           <Button className="action-btn action-blue" onClick={toggleQuick} aria-expanded={open === "ai"} aria-controls="quick-play-setup">
             <Gamepad2 /> {t("playComputer")} <ChevronDown className="quick-chevron" data-open={open === "ai"} />
@@ -219,18 +232,6 @@ function Home() {
               </div>
             )}
           </motion.div>
-        )}
-        {online.length > 0 && (
-          <div className="flex flex-col gap-2">
-            <p className="field-label text-center">{t("playOnline")}</p>
-            {online.map((g) => <OnlineCard key={g.id} g={g} busy={closingOnline !== null} closing={closingOnline === g.id} onAccept={() => acceptInvite(g.id)} onDecline={() => void closeOnline(g.id)} />)}
-          </div>
-        )}
-        {games.length > 0 && (
-          <div className="flex flex-col gap-2">
-            <p className="field-label text-center">{t("ongoing")}</p>
-            {games.map((g) => <GameCard key={g.id} g={g} onDelete={() => remove(g.id)} />)}
-          </div>
         )}
       </motion.div>
       <LanguageSheet open={langOpen} onClose={() => setLangOpen(false)} />
