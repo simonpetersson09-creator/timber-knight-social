@@ -425,7 +425,10 @@ function Play() {
       low={!!saved.clock && !result && game.turn() === c && remaining(c) < 20000} />
   );
 
-  const turnLabel = (c: Color) => (result || reviewing || game.turn() !== c ? null
+  const resultTray = result && !showEnd ? (result.winner ?? bottom) : null;
+  const turnLabel = (c: Color) => resultTray === c
+    ? <button type="button" className="tray-turn tray-result" data-owner={c} data-mine={c === human} onClick={() => setShowEnd(true)}><span>{resultText()}</span></button>
+    : (result || reviewing || game.turn() !== c ? null
     : <div role="status" aria-live="polite" className="tray-turn" data-owner={c} data-mine={c === human}><span>{t("nameTurn", { name: nameOf(c).replace(/\s*\(.*\)$/, "") })}</span></div>);
   const busy = thinking || !!result;
   return (
@@ -448,12 +451,9 @@ function Play() {
       <div className="play-side">
         <MoveHistory key={saved.id} game={game} reviewPly={reviewPly} onReview={setReviewPly} />
         {result && !showEnd ? (
-          <div className="finished-review">
-            <button className="finished-review-result" onClick={() => setShowEnd(true)}><Eye className="size-4" />{resultText()}</button>
-            <div className="finished-review-actions">
-              <button onClick={() => void playAgain()} disabled={startingNewGame} className="action-btn action-gold">{t("playAgain")}</button>
-              <button onClick={() => void goHomeAfterMatch()} disabled={startingNewGame} className="action-btn action-ghost">{t("home")}</button>
-            </div>
+          <div className="game-actions">
+            <Button variant="ghost" onClick={() => void playAgain()} disabled={startingNewGame} className="game-action-button">{t("playAgain")}</Button>
+            <Button variant="ghost" onClick={() => void goHomeAfterMatch()} disabled={startingNewGame} className="game-action-button">{t("home")}</Button>
           </div>
         ) : (
           <div className="game-actions">

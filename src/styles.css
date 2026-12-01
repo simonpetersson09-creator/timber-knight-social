@@ -589,3 +589,4 @@ body { overscroll-behavior-y: contain; }
 .sq-check::before { inset: 0; border: 0; border-radius: 0; background: radial-gradient(circle at 50% 58%, oklch(0.6 0.25 27 / 100%) 0%, oklch(0.56 0.24 27 / 70%) 42%, oklch(0.52 0.2 27 / 18%) 85%); box-shadow: none; animation: check-glow 2s ease-in-out infinite; }
 .sq-checkmate::before { inset: 0; z-index: auto; border: 0; border-radius: 0; background: radial-gradient(circle at 50% 58%, oklch(0.56 0.26 27 / 100%) 0%, oklch(0.5 0.24 27 / 85%) 50%, oklch(0.45 0.2 27 / 55%) 100%); box-shadow: none; animation: checkmate-ring-in .45s ease-out both; }
 @keyframes check-glow { 50% { opacity: .85; } }
+.tray-result { pointer-events: auto; cursor: pointer; width: 100%; border: 0; background: transparent; }
