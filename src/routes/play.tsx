@@ -426,7 +426,7 @@ function Play() {
   );
 
   const turnLabel = (c: Color) => (result || reviewing || game.turn() !== c ? null
-    : <div role="status" aria-live="polite" className="tray-turn" data-mine={c === human}><span>{t("nameTurn", { name: nameOf(c).replace(/\s*\(.*\)$/, "") })}</span></div>);
+    : <div role="status" aria-live="polite" className="tray-turn" data-owner={c} data-mine={c === human}><span>{t("nameTurn", { name: nameOf(c).replace(/\s*\(.*\)$/, "") })}</span></div>);
   const busy = thinking || !!result;
   return (
     <main className="play-layout">

@@ -520,7 +520,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
     if (g.status !== "active" || turn !== c) return null;
     const pid = c === myColor ? me : oppId;
     const p = pid ? players[pid] : null;
-    return <div role="status" aria-live="polite" className="tray-turn" data-mine={c === myColor}><span>{t("nameTurn", { name: p ? displayName(p) : "…" })}</span></div>;
+    return <div role="status" aria-live="polite" className="tray-turn" data-owner={c} data-mine={c === myColor}><span>{t("nameTurn", { name: p ? displayName(p) : "…" })}</span></div>;
   };
   const myDrawOffers = myColor === "w" ? g.draw_offers_w : g.draw_offers_b;
   const reasonText = g.end_reason === "resign" ? t("resignNoStats") : g.end_reason === "timeout" && g.result !== "d" ? t("inactiveLoss") : g.end_reason === "checkmate" ? t("checkmate") : t("draw");

@@ -569,6 +569,6 @@ body { overscroll-behavior-y: contain; }
 .tray-turn::after { background: linear-gradient(90deg, color-mix(in oklab, var(--ivory) 55%, transparent), transparent); }
 .tray-turn > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-brand); font-variation-settings: 'opsz' 20; font-weight: 600; font-size: 15px; letter-spacing: 0.05em; color: var(--ivory); text-shadow: 0 1px 1px oklch(0 0 0 / 75%), 0 0 6px oklch(0 0 0 / 55%), 0 0 16px oklch(0 0 0 / 40%); }
 .tray-turn[data-mine="false"] { opacity: .8; }
-.captured-tray[data-owner="w"] .tray-turn > span { color: var(--ebony); text-shadow: 0 0 1px var(--ebony), 0 0 2px color-mix(in oklab, var(--ebony) 60%, transparent), 0 1px 1px oklch(1 0 0 / 35%); }
-.captured-tray[data-owner="w"] .tray-turn::before { background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--ebony) 62%, transparent)); }
-.captured-tray[data-owner="w"] .tray-turn::after { background: linear-gradient(90deg, color-mix(in oklab, var(--ebony) 62%, transparent), transparent); }
+.tray-turn[data-owner="w"] > span { color: var(--ebony); text-shadow: 0 0 1px var(--ebony), 0 0 2px color-mix(in oklab, var(--ebony) 60%, transparent), 0 1px 1px oklch(1 0 0 / 35%); }
+.tray-turn[data-owner="w"]::before { background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--ebony) 62%, transparent)); }
+.tray-turn[data-owner="w"]::after { background: linear-gradient(90deg, color-mix(in oklab, var(--ebony) 62%, transparent), transparent); }
