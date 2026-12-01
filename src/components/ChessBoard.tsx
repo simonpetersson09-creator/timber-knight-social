@@ -1,3 +1,4 @@
+import { feedback } from "@/lib/feedback";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import type { Chess, Square } from "chess.js";
@@ -98,6 +99,7 @@ export function ChessBoard({ game, orientation, disabled, lastMove, emphasizeLas
       onMove(selected, sq);
       setSelected(null);
     } else if (piece && piece.color === game.turn()) {
+      if (sq !== selected) feedback("select");
       setSelected(sq === selected ? null : sq);
     } else setSelected(null);
   }

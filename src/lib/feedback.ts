@@ -23,7 +23,11 @@ function tone(freq: number, delay: number, dur: number, gain = 0.12) {
   o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.05);
 }
 
-export type Fx = "move" | "capture" | "check" | "win" | "lose" | "draw";
+// Load the plugin once so every tap's vibration fires without a fresh dynamic import.
+let hapticsMod: Promise<typeof import("@capacitor/haptics")> | null = null;
+const haptics = () => (hapticsMod ??= import("@capacitor/haptics"));
+
+export type Fx = "select" | "move" | "capture" | "check" | "win" | "lose" | "draw";
 export function feedback(kind: Fx) {
   const s = getSettings();
   if (SOUND_ENABLED && s.sound) {
@@ -38,7 +42,7 @@ export function feedback(kind: Fx) {
   }
   if (!s.haptics) return;
   if (isNative()) {
-    void import("@capacitor/haptics").then(async ({ Haptics, ImpactStyle, NotificationType }) => {
+    void haptics().then(async ({ Haptics, ImpactStyle, NotificationType }) => {
       if (kind === "win" || kind === "lose" || kind === "draw") {
         await Haptics.notification({ type: kind === "win" ? NotificationType.Success : kind === "lose" ? NotificationType.Error : NotificationType.Warning });
       } else {
@@ -49,7 +53,7 @@ export function feedback(kind: Fx) {
     return;
   }
   if ("vibrate" in navigator) {
-    const p = { move: 12, capture: 12, check: 12, win: [40, 60, 40, 60, 80], lose: 120, draw: [30, 50, 30] }[kind];
+    const p = { select: 8, move: 12, capture: 12, check: 12, win: [40, 60, 40, 60, 80], lose: 120, draw: [30, 50, 30] }[kind];
     try { navigator.vibrate(p); } catch { /* ignore */ }
   }
 }
