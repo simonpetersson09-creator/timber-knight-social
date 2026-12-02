@@ -17,8 +17,10 @@ function sessionConfig() {
     maxAge: ADMIN_SESSION_SECONDS,
     cookie: {
       httpOnly: true,
-      secure: process.env["NODE_ENV"] === "production",
-      sameSite: "lax" as const,
+      // The preview runs inside a cross-site frame, where lax cookies are dropped.
+      secure: true,
+      sameSite: "none" as const,
+      partitioned: true,
       path: "/",
     },
   };
