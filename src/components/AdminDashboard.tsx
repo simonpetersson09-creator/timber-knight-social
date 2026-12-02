@@ -38,7 +38,7 @@ export default function AdminDashboard({ diagram = false }: { diagram?: boolean 
   const [collapsedColumns, setCollapsedColumns] = useState<AdminColumnKey[]>([]);
   const [num, setNum] = useState("");
   const [copied, setCopied] = useState(false);
-  const [period, setPeriod] = useState<7 | 30 | 90>(30);
+  const period = 30 as const;
   const [pushMessage, setPushMessage] = useState("");
   const rows = stats?.days ?? null;
   const chartRows = stats?.periodStats.days ?? null;
@@ -164,9 +164,6 @@ export default function AdminDashboard({ diagram = false }: { diagram?: boolean 
       <Button variant="outline" size="sm" disabled={loading} onClick={() => void logout()}><LogOut />Logga ut</Button>
     </div></div>
     {error && <p className="mb-2 text-sm text-destructive">{error}</p>}
-    <section aria-label="Periodanalys" className="mb-5 grid gap-3 lg:grid-cols-[auto]">
-      <div className="rounded-lg border border-border bg-card p-3"><label className="text-xs text-muted-foreground" htmlFor="admin-period">Analysera period</label><select id="admin-period" className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm" value={period} disabled={loading} onChange={(event) => { const next = Number(event.target.value) as 7 | 30 | 90; setPeriod(next); void load(next); }}><option value={7}>7 dagar</option><option value={30}>30 dagar</option><option value={90}>90 dagar</option></select><p className="mt-1 text-xs text-muted-foreground">30-dagarstabellen finns alltid kvar.</p></div>
-    </section>
     {diagram ? <div className="flex flex-col items-start gap-5 lg:flex-row">
       <section aria-label="Bästa tider" className="flex shrink-0 gap-3 lg:w-56 lg:flex-col">
         <div className="flex-1 rounded-lg border border-border bg-card px-4 py-3"><p className="text-xs text-muted-foreground">Bästa veckodag</p><p className="text-lg font-semibold capitalize">{best.weekday ? WEEKDAYS[best.weekday.dow] : "—"}</p>{best.weekday && <p className="text-xs text-muted-foreground">i snitt {best.weekday.avg_devices.toLocaleString("sv-SE", { maximumFractionDigits: 1 })} spelande enheter/dag</p>}</div>
