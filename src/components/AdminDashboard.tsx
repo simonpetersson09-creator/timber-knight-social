@@ -154,7 +154,6 @@ export default function AdminDashboard({ diagram = false }: { diagram?: boolean 
   const sum = (key: AdminColumnKey): number => rows!.reduce((total, row) => total + (key === "total" ? row.cpu_finished + row.online_finished : Number(row[key] ?? 0)), 0);
   const diagnostics = stats.diagnostics.map((row) => JSON.stringify(row)).join("\n");
   const best = stats.periodStats.best;
-  const retentionCards = [["D1", stats.retention.d1], ["D7", stats.retention.d7], ["D30", stats.retention.d30]] as const;
   return <div className="max-h-screen min-h-screen overflow-y-auto overscroll-contain bg-background p-4 text-foreground md:p-8">
     <div className="mb-4 flex flex-wrap items-center justify-between gap-4"><div>
       <h1 className="text-xl font-semibold">{diagram ? `Linjediagram – senaste ${period} dagarna` : "Senaste 30 dagarna, per dag"}</h1>
@@ -165,10 +164,8 @@ export default function AdminDashboard({ diagram = false }: { diagram?: boolean 
       <Button variant="outline" size="sm" disabled={loading} onClick={() => void logout()}><LogOut />Logga ut</Button>
     </div></div>
     {error && <p className="mb-2 text-sm text-destructive">{error}</p>}
-    <section aria-label="Periodanalys" className="mb-5 grid gap-3 lg:grid-cols-[auto_1fr_1fr]">
+    <section aria-label="Periodanalys" className="mb-5 grid gap-3 lg:grid-cols-[auto]">
       <div className="rounded-lg border border-border bg-card p-3"><label className="text-xs text-muted-foreground" htmlFor="admin-period">Analysera period</label><select id="admin-period" className="mt-1 w-full rounded-md border border-border bg-background px-3 py-2 text-sm" value={period} disabled={loading} onChange={(event) => { const next = Number(event.target.value) as 7 | 30 | 90; setPeriod(next); void load(next); }}><option value={7}>7 dagar</option><option value={30}>30 dagar</option><option value={90}>90 dagar</option></select><p className="mt-1 text-xs text-muted-foreground">30-dagarstabellen finns alltid kvar.</p></div>
-      <div className="rounded-lg border border-border bg-card p-3"><p className="mb-2 text-xs text-muted-foreground">Återkommande appenheter · mogna kohorter</p><div className="grid grid-cols-3 gap-2">{retentionCards.map(([label, value]) => <div key={label}><p className="font-semibold">{label}: {value.rate == null ? "—" : `${value.rate.toLocaleString("sv-SE", { maximumFractionDigits: 1 })} %`}</p><p className="text-xs text-muted-foreground">{value.returned} av {value.eligible}</p></div>)}</div></div>
-      <div className="rounded-lg border border-border bg-card p-3"><p className="text-xs text-muted-foreground">Onlineläge just nu</p><div className="mt-1 flex gap-5"><p><b className="text-xl">{stats.liveGames.active}</b><span className="ml-1 text-sm">pågående</span></p><p><b className="text-xl">{stats.liveGames.waiting}</b><span className="ml-1 text-sm">väntande</span></p></div><p className="mt-1 text-xs text-muted-foreground">{stats.liveGames.byKind.map(([key, count]) => `${key.replace(":", " · ")}: ${count}`).join(" · ") || "Inga aktiva eller väntande matcher"}</p></div>
     </section>
     {diagram ? <div className="flex flex-col items-start gap-5 lg:flex-row">
       <section aria-label="Bästa tider" className="flex shrink-0 gap-3 lg:w-56 lg:flex-col">
