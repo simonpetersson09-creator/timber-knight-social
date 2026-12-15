@@ -23,7 +23,7 @@ import { PromotionPicker } from "@/components/PromotionPicker";
 import { useI18n, type Key } from "@/lib/i18n";
 import { getCred, loadMe } from "@/lib/identity";
 import { abandonQuickMatch, cancelGame, createLobby, inviteFriend, joinGame, gameAction, getOnlineGame, makeMove, quickMatch, sendChat } from "@/lib/online.functions";
-import { displayName, flagOf } from "@/lib/profile";
+import { displayName, flagOf, isOnline } from "@/lib/profile";
 import { createOnlineReadGuard, onlineGameCountsForStats, QUICK_WAIT_MS, shouldFallbackQuick, startSequentialPolling } from "@/lib/online-rules";
 import { useBackHandler } from "@/lib/back-handler";
 import { CHECKMATE_RESULT_DELAY_MS, MATCH_NOTICE_MS, MAX_DRAW_OFFERS, PLAY_FALLBACK_NOTICE } from "@/lib/play-motion";
@@ -520,7 +520,8 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
     const p = pid ? players[pid] : null;
     return (
       <GamePlayerCard name={p ? `${displayName(p)}${p.country ? ` ${flagOf(p.country)}` : ""}` : "…"} avatar={p?.avatar} color={c} rating={p ? formatRating(p.rating, p.rated_games) : undefined}
-        active={g.status === "active" && turn === c ? (c === myColor ? "you" : "opp") : undefined} />
+        active={g.status === "active" && turn === c ? (c === myColor ? "you" : "opp") : undefined}
+        {...(p ? (() => { const on = pid === me || isOnline(p.last_seen, now); return { online: on, onlineLabel: t(on ? "online" : "offline") }; })() : {})} />
     );
   };
   const clock = (c: "w" | "b") => (
