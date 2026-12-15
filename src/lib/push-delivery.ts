@@ -1,3 +1,4 @@
+import { anonDigits } from "./profile";
 /** Provider responses that prove the attempted registration token is stale. */
 export function shouldInvalidatePushToken(status: number): boolean {
   return status === 400 || status === 404;
@@ -26,4 +27,10 @@ export function activeInApp(lastSeen: string | null, now: number): boolean {
   if (!lastSeen) return false;
   const seen = new Date(lastSeen).getTime();
   return Number.isFinite(seen) && now - seen < ACTIVE_IN_APP_MS;
+}
+
+/** Triggers store a nameless sender as "#<player number>"; show the same "Player 1234" the app shows. */
+export function pushSenderName(name: string, playerWord: string): string {
+  const match = /^#(\d+)$/.exec(name);
+  return match ? playerWord.replace("{n}", String(anonDigits(Number(match[1])))) : name;
 }

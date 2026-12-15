@@ -7,7 +7,7 @@ import { timeoutWinner } from "@/lib/chess-rules";
 import { allowsNotification } from "@/lib/notification-preferences";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { ABUSE_QUOTAS, type AbuseAction } from "./abuse-policy";
-import { ACTIVE_DEFER_SECONDS, activeInApp, pushRetrySeconds, shouldInvalidatePushToken, shouldRetryPush } from "@/lib/push-delivery";
+import { ACTIVE_DEFER_SECONDS, activeInApp, pushRetrySeconds, pushSenderName, shouldInvalidatePushToken, shouldRetryPush } from "@/lib/push-delivery";
 
 export const Cred = z.object({ id: z.string().uuid(), secret: z.string().min(20).max(100) });
 export type CredT = z.infer<typeof Cred>;
@@ -79,10 +79,12 @@ export async function deliverPushBatch(a: DB, deadline?: number): Promise<void> 
     // The open app already shows the event; hold the notification until the player has left.
     if (activeInApp(p.last_seen, Date.now())) { await settle(false, ACTIVE_DEFER_SECONDS); continue; }
     const attemptedToken = p.push_token;
+    const senderParams = pushStrings(job.params);
+    if (senderParams["name"]) senderParams["name"] = pushSenderName(senderParams["name"], translate(p.lang, "playerN"));
     const res = await fetch("https://connector-gateway.lovable.dev/firebase_messaging/v1/projects/_/messages:send", {
       method: "POST",
       headers: { Authorization: `Bearer ${lovable}`, "X-Connection-Api-Key": fcm, "Content-Type": "application/json" },
-      body: JSON.stringify({ message: { token: attemptedToken, notification: { title: "Mr B Chess", body: translate(p.lang, key, pushStrings(job.params)) }, data: pushStrings(job.data), apns: { payload: { aps: { sound: "default" } } } } }),
+      body: JSON.stringify({ message: { token: attemptedToken, notification: { title: "Mr B Chess", body: translate(p.lang, key, senderParams) }, data: pushStrings(job.data), apns: { payload: { aps: { sound: "default" } } } } }),
       signal: AbortSignal.timeout(10_000),
     }).catch(() => null);
     if (res?.ok) { await settle(true); continue; }

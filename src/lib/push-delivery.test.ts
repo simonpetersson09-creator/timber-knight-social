@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { ACTIVE_IN_APP_MS, activeInApp, canClearPushToken, pushRetrySeconds, shouldInvalidatePushToken, shouldRetryPush } from "./push-delivery";
+import { anonDigits } from "./profile";
+import { ACTIVE_IN_APP_MS, activeInApp, pushSenderName, canClearPushToken, pushRetrySeconds, shouldInvalidatePushToken, shouldRetryPush } from "./push-delivery";
 
 describe("push delivery rules", () => {
   it("invalidates only provider-confirmed stale tokens", () => {
@@ -34,4 +35,9 @@ describe("no notifications while the player is in the app", () => {
   it("holds a notification for a player who just checked in", () => expect(activeInApp(new Date(now - 30_000).toISOString(), now)).toBe(true));
   it("delivers once the app has been closed longer than the check-in window", () => expect(activeInApp(new Date(now - ACTIVE_IN_APP_MS).toISOString(), now)).toBe(false));
   it("delivers to a player never seen or with an unreadable time", () => { expect(activeInApp(null, now)).toBe(false); expect(activeInApp("x", now)).toBe(false); });
+});
+
+describe("sender name in notifications", () => {
+  it("keeps a chosen player name", () => expect(pushSenderName("Simon P", "Spelare {n}")).toBe("Simon P"));
+  it("shows a nameless player as in the app, not as a raw number", () => expect(pushSenderName("#1111", "Spelare {n}")).toBe(`Spelare ${anonDigits(1111)}`));
 });
