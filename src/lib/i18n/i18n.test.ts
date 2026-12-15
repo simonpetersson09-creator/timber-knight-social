@@ -31,3 +31,14 @@ describe("translations", () => {
     expect(EUROPE["sv"]?.join(" ")).not.toMatch(/remi/i);
   });
 });
+
+describe("quick chat phrases", () => {
+  it("has a translated phrase for every chat slot in every language", async () => {
+    const { CHAT_PHRASES } = await import("@/lib/online-rules");
+    expect(CHAT_PHRASES).toBe(16);
+    for (const lang of Object.keys({ ...EUROPE, ...ASIA })) {
+      for (let i = 0; i < CHAT_PHRASES; i++) expect(translate(lang, `chat${i}` as never), `${lang} chat${i}`).not.toBe("");
+    }
+    expect(translate("sv", "chat15" as never)).toBe("Revansch?");
+  });
+});

@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { Chess } from "chess.js";
 import { z } from "zod";
-import { canAbandonQuick, canCloseOnlineGame, LOBBY_TTL_MS, MOVE_LIMIT_MS, statsFor, computerMatchRows, mergeMatchRows, type MatchRow } from "./online-rules";
+import { canAbandonQuick, canCloseOnlineGame, CHAT_PHRASES, LOBBY_TTL_MS, MOVE_LIMIT_MS, statsFor, computerMatchRows, mergeMatchRows, type MatchRow } from "./online-rules";
 import { automaticDrawReason } from "./chess-rules";
 import { Cred, PLAYER_COLS, allMatches, auth, deliverPushBatch, enforceAbuseLimit, finishGame, finishTimedOutGame, nameOf, notify, requestSubject, sweepGames, type DB } from "./server/core";
 
@@ -233,7 +233,7 @@ export const gameAction = createServerFn({ method: "POST" })
   });
 
 export const sendChat = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => Cred.extend({ gameId: z.string().uuid(), phrase: z.number().int().min(0).max(11) }).parse(d))
+  .inputValidator((d: unknown) => Cred.extend({ gameId: z.string().uuid(), phrase: z.number().int().min(0).max(CHAT_PHRASES - 1) }).parse(d))
   .handler(async ({ data }) => {
     const { a, me } = await auth(data);
     const { g } = await loadActive(a, data.gameId, me);

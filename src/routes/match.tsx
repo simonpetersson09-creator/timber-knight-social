@@ -24,7 +24,7 @@ import { useI18n, type Key } from "@/lib/i18n";
 import { getCred, loadMe } from "@/lib/identity";
 import { abandonQuickMatch, cancelGame, createLobby, inviteFriend, joinGame, gameAction, getOnlineGame, makeMove, quickMatch, sendChat } from "@/lib/online.functions";
 import { displayName, flagOf, isOnline } from "@/lib/profile";
-import { createOnlineReadGuard, onlineGameCountsForStats, QUICK_WAIT_MS, shouldFallbackQuick, startSequentialPolling } from "@/lib/online-rules";
+import { CHAT_PHRASES, createOnlineReadGuard, onlineGameCountsForStats, QUICK_WAIT_MS, shouldFallbackQuick, startSequentialPolling } from "@/lib/online-rules";
 import { useBackHandler } from "@/lib/back-handler";
 import { CHECKMATE_RESULT_DELAY_MS, MATCH_NOTICE_MS, MAX_DRAW_OFFERS, PLAY_FALLBACK_NOTICE } from "@/lib/play-motion";
 import { celebrate, feedback } from "@/lib/feedback";
@@ -51,7 +51,7 @@ export const Route = createFileRoute("/match")({
   component: Match,
 });
 
-export const CHAT: Key[] = ["chat0", "chat1", "chat2", "chat3", "chat4", "chat5", "chat6", "chat7"];
+export const CHAT: Key[] = Array.from({ length: CHAT_PHRASES }, (_, i) => `chat${i}` as Key);
 type Data = Awaited<ReturnType<typeof getOnlineGame>>;
 
 function Match() {
@@ -616,8 +616,8 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
       </Modal>
       <Modal open={ask === "chat"} title={t("quickChat")} onClose={() => setAsk(null)}>
         <p className="mb-3 text-center font-semibold">{t("quickChat")}</p>
-        <div className="grid grid-cols-2 gap-2">
-          {CHAT.map((k, i) => <button key={k} className="action-btn action-ghost !h-11 text-sm" disabled={actionPending} onClick={() => void say(i)}>{t(k)}</button>)}
+        <div className="chat-phrase-list grid grid-cols-2 gap-2">
+          {CHAT.map((k, i) => <button key={k} className="action-btn action-ghost chat-phrase text-sm" disabled={actionPending} onClick={() => void say(i)}>{t(k)}</button>)}
         </div>
       </Modal>
       <Modal open={showResult} title={title} onClose={() => setShowResult(false)}>

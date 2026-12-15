@@ -176,6 +176,13 @@
       "when": 1797368622311,
       "tag": "0024_friend_request_push",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797371785960,
+      "tag": "0025_more_chat_phrases",
+      "breakpoints": true
     }
   ]
 }

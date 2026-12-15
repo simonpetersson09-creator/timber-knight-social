@@ -686,3 +686,8 @@ main .relative:has(> .tray-turn:not(.tray-result)) > .captured-tray { filter: no
   box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--primary-glow) 85%, transparent), 0 0 16px 2px color-mix(in oklab, var(--primary-glow) 45%, transparent), inset 0 5px 9px color-mix(in oklab, var(--wood-frame-deep) 40%, transparent); }
 .tray-turn[data-mine="true"]:not(.tray-result) > span { animation: turn-plate-pulse .7s ease-in-out 2; }
 @keyframes turn-plate-pulse { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(1.09); } }
+
+/* Quick chat: the phrase list scrolls inside the popup without a visible scrollbar. */
+.chat-phrase-list { max-height: min(46dvh, 300px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 2px; margin: -2px; }
+.chat-phrase-list::-webkit-scrollbar { display: none; }
+.action-btn.chat-phrase { height: auto; min-height: 44px; padding: 6px 10px; white-space: normal; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
