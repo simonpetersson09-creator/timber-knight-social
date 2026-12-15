@@ -16,11 +16,16 @@ type Props = {
   disabled?: boolean;
   lastMove?: { from: Square; to: Square } | null;
   emphasizeLastMove?: boolean;
+  /** Briefly draw the direction arrow for a move the opponent just made. */
+  flashLastMove?: boolean;
   showHints?: boolean;
   onMove: (from: Square, to: Square) => void;
 };
 
-export function ChessBoard({ game, orientation, disabled, lastMove, emphasizeLastMove = false, showHints = false, onMove }: Props) {
+/** How long the opponent's move arrow stays before it has faded away. */
+export const LAST_MOVE_FLASH_MS = 2600;
+
+export function ChessBoard({ game, orientation, disabled, lastMove, emphasizeLastMove = false, flashLastMove = false, showHints = false, onMove }: Props) {
   const { t } = useI18n();
   const reduceMotion = useReducedMotion();
   const [selected, setSelected] = useState<Square | null>(null);
@@ -51,7 +56,16 @@ export function ChessBoard({ game, orientation, disabled, lastMove, emphasizeLas
 
   const rows = orientation === "w" ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0];
   const cols = orientation === "w" ? [0, 1, 2, 3, 4, 5, 6, 7] : [7, 6, 5, 4, 3, 2, 1, 0];
-  const arrow = emphasizeLastMove && lastMove ? reviewArrow(lastMove.from, lastMove.to, orientation) : null;
+  const moveKey = lastMove ? `${lastMove.from}${lastMove.to}:${game.history().length}` : null;
+  const [flashKey, setFlashKey] = useState<string | null>(null);
+  useEffect(() => {
+    if (!flashLastMove || !moveKey) { setFlashKey(null); return; }
+    setFlashKey(moveKey);
+    const timer = window.setTimeout(() => setFlashKey(null), LAST_MOVE_FLASH_MS);
+    return () => window.clearTimeout(timer);
+  }, [flashLastMove, moveKey]);
+  const flashing = !emphasizeLastMove && flashKey !== null && flashKey === moveKey;
+  const arrow = (emphasizeLastMove || flashing) && lastMove ? reviewArrow(lastMove.from, lastMove.to, orientation) : null;
 
   // Captured pieces: remember last position so the loser can take a humiliating exit.
   const prevRef = useRef<{ fen: string; pieces: BoardPiece[] }>({ fen: game.fen(), pieces: currentPieces });
@@ -217,7 +231,7 @@ export function ChessBoard({ game, orientation, disabled, lastMove, emphasizeLas
           )}
         </div>
         {arrow && lastMove && (
-          <svg className="review-arrow" viewBox="0 0 100 100" aria-hidden="true" data-review-from={lastMove.from} data-review-to={lastMove.to}>
+          <svg key={flashing ? flashKey : "review"} className="review-arrow" data-flash={flashing || undefined} viewBox="0 0 100 100" aria-hidden="true" data-review-from={lastMove.from} data-review-to={lastMove.to}>
             <path className="review-arrow-outline" d={`${arrow.path} ${arrow.head}`} />
             <path className="review-arrow-line" d={`${arrow.path} ${arrow.head}`} />
             <circle className="review-arrow-origin" cx={arrow.start.x} cy={arrow.start.y} r=".8" />

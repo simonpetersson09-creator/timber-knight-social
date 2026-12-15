@@ -557,7 +557,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
         <div className="player-top">
           <div className="player-profile-line">{card(oppId, myColor === "w" ? "b" : "w")}{clock(myColor === "w" ? "b" : "w")}</div><div className="relative"><CapturedPieces game={boardGame} mine={myColor === "w" ? "b" : "w"} />{turnLabel(myColor === "w" ? "b" : "w")}</div>
         </div>
-        <ChessBoard key={reviewing ? `review-${reviewPly}` : "live"} game={boardGame} orientation={myColor} showHints={shouldShowMoveHints("online", null)} disabled={reviewing || !myTurn || !!promo} lastMove={lastMoveOf(boardGame)} emphasizeLastMove={reviewing || g.status === "finished"} onMove={onBoardMove} />
+        <ChessBoard key={reviewing ? `review-${reviewPly}` : "live"} game={boardGame} orientation={myColor} showHints={shouldShowMoveHints("online", null)} disabled={reviewing || !myTurn || !!promo} lastMove={lastMoveOf(boardGame)} emphasizeLastMove={reviewing || g.status === "finished"} flashLastMove={!reviewing && myTurn} onMove={onBoardMove} />
         <div className="player-bottom"><div className="relative"><CapturedPieces game={boardGame} mine={myColor} />{turnLabel(myColor)}</div><div className="player-profile-line">{clock(myColor)}{card(me, myColor)}</div></div>
         <BoardNotice notice={notice} />
         {bubble && <div className="chat-bubble" data-mine={bubble.mine}>{bubble.text}</div>}

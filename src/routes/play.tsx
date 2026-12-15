@@ -485,7 +485,7 @@ function Play() {
 
       <div className="play-col">
         <div className="player-top"><div className="player-profile-line">{card(top)}{clock(top)}</div><div className="relative"><CapturedPieces game={boardGame} mine={top} />{turnLabel(top)}</div></div>
-        <ChessBoard key={reviewing ? `review-${reviewPly}` : "live"} game={boardGame} orientation={human} showHints={shouldShowMoveHints(saved.mode, saved.level)} disabled={reviewing || aiTurn || isPaused || !!result || !!promo} lastMove={boardLastMove} emphasizeLastMove={reviewing || !!result} onMove={onBoardMove} />
+        <ChessBoard key={reviewing ? `review-${reviewPly}` : "live"} game={boardGame} orientation={human} showHints={shouldShowMoveHints(saved.mode, saved.level)} disabled={reviewing || aiTurn || isPaused || !!result || !!promo} lastMove={boardLastMove} emphasizeLastMove={reviewing || !!result} flashLastMove={!reviewing && !result && vsAi && game.turn() === human} onMove={onBoardMove} />
         <div className="player-bottom"><div className="relative"><CapturedPieces game={boardGame} mine={bottom} />{turnLabel(bottom)}</div><div className="player-profile-line">{clock(bottom)}{card(bottom)}</div></div>
         <BoardNotice notice={notice} />
       </div>
