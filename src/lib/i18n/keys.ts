@@ -24,7 +24,7 @@ export const KEYS = [
   "friendComparisonAhead", "friendComparisonBehind", "friendComparisonEven",
   "viewBoard", "rating", "opponent", "allTime", "nameTurn", "savedGameExpires", "enginePaused",
   "pushFriendRequest", "pushAskText", "pushAskYes", "notNow", "pushDeniedHint",
-  "chat8", "chat9", "chat10", "chat11", "chat12", "chat13", "chat14", "chat15",
+  "chat8", "chat9", "chat10", "chat11", "chat12", "chat13", "chat14", "chat15", "chat16",
 ] as const;
 export type Key = (typeof KEYS)[number];
 

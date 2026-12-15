@@ -183,6 +183,13 @@
       "when": 1797371785960,
       "tag": "0025_more_chat_phrases",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797372102987,
+      "tag": "0026_chat_phrase_brb",
+      "breakpoints": true
     }
   ]
 }

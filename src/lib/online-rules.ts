@@ -122,4 +122,4 @@ export function canAbandonQuick(game: { kind: string; status: string; host: stri
 }
 
 /** Number of ready-made chat phrases (keys chat0…); the database chat guard accepts the same range. */
-export const CHAT_PHRASES = 16;
+export const CHAT_PHRASES = 17;
