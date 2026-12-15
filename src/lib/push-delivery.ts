@@ -17,3 +17,13 @@ export function pushRetrySeconds(attempt: number): number {
 export function canClearPushToken(currentToken: string | null, attemptedToken: string): boolean {
   return currentToken === attemptedToken;
 }
+
+/** The open app checks in at least once a minute, so a newer check-in means the player is looking at it. */
+export const ACTIVE_IN_APP_MS = 90_000;
+/** How long a notification waits before the next look at whether the player has left the app. */
+export const ACTIVE_DEFER_SECONDS = 120;
+export function activeInApp(lastSeen: string | null, now: number): boolean {
+  if (!lastSeen) return false;
+  const seen = new Date(lastSeen).getTime();
+  return Number.isFinite(seen) && now - seen < ACTIVE_IN_APP_MS;
+}

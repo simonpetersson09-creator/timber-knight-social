@@ -9,7 +9,8 @@ const config: CapacitorConfig = {
   webDir: offline ? ".output/public" : "public",
   server: offline ? undefined : { url: "https://timber-knight-social.lovable.app", cleartext: false },
   ios: { contentInset: "never" },
-  plugins: { PushNotifications: { presentationOptions: ["badge", "sound", "alert"] } },
+  // No banner or sound while the app is open: the game itself shows what happened.
+  plugins: { PushNotifications: { presentationOptions: [] } },
 };
 
 export default config;

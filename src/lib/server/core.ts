@@ -7,7 +7,7 @@ import { timeoutWinner } from "@/lib/chess-rules";
 import { allowsNotification } from "@/lib/notification-preferences";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { ABUSE_QUOTAS, type AbuseAction } from "./abuse-policy";
-import { pushRetrySeconds, shouldInvalidatePushToken, shouldRetryPush } from "@/lib/push-delivery";
+import { ACTIVE_DEFER_SECONDS, activeInApp, pushRetrySeconds, shouldInvalidatePushToken, shouldRetryPush } from "@/lib/push-delivery";
 
 export const Cred = z.object({ id: z.string().uuid(), secret: z.string().min(20).max(100) });
 export type CredT = z.infer<typeof Cred>;
@@ -73,9 +73,11 @@ export async function deliverPushBatch(a: DB, deadline?: number): Promise<void> 
       const { error } = await a.rpc("finish_push_delivery", { p_id: job.id, p_attempts: job.attempts, p_success: success, p_retry_seconds: retrySeconds });
       if (error) console.error(`Push settlement failed: ${error.message}`);
     };
-    const { data: p } = await a.from("players").select("push_token, notify, lang, notify_turn, notify_reminders, notify_play").eq("id", job.player).maybeSingle();
+    const { data: p } = await a.from("players").select("push_token, notify, lang, notify_turn, notify_reminders, notify_play, last_seen").eq("id", job.player).maybeSingle();
     const key = job.message_key as Key;
     if (!p?.push_token || !allowsNotification(key, p)) { await settle(true); continue; }
+    // The open app already shows the event; hold the notification until the player has left.
+    if (activeInApp(p.last_seen, Date.now())) { await settle(false, ACTIVE_DEFER_SECONDS); continue; }
     const attemptedToken = p.push_token;
     const res = await fetch("https://connector-gateway.lovable.dev/firebase_messaging/v1/projects/_/messages:send", {
       method: "POST",

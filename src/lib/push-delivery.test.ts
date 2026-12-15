@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canClearPushToken, pushRetrySeconds, shouldInvalidatePushToken, shouldRetryPush } from "./push-delivery";
+import { ACTIVE_IN_APP_MS, activeInApp, canClearPushToken, pushRetrySeconds, shouldInvalidatePushToken, shouldRetryPush } from "./push-delivery";
 
 describe("push delivery rules", () => {
   it("invalidates only provider-confirmed stale tokens", () => {
@@ -27,4 +27,11 @@ describe("push delivery rules", () => {
     expect(canClearPushToken("old-token", "old-token")).toBe(true);
     expect(canClearPushToken(null, "old-token")).toBe(false);
   });
+});
+
+describe("no notifications while the player is in the app", () => {
+  const now = Date.parse("2026-12-15T21:00:00Z");
+  it("holds a notification for a player who just checked in", () => expect(activeInApp(new Date(now - 30_000).toISOString(), now)).toBe(true));
+  it("delivers once the app has been closed longer than the check-in window", () => expect(activeInApp(new Date(now - ACTIVE_IN_APP_MS).toISOString(), now)).toBe(false));
+  it("delivers to a player never seen or with an unreadable time", () => { expect(activeInApp(null, now)).toBe(false); expect(activeInApp("x", now)).toBe(false); });
 });
