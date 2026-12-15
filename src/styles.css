@@ -549,6 +549,16 @@ body { overscroll-behavior-y: contain; }
 .lobby-btn-join[data-ready="true"] { background: var(--accent); color: var(--accent-foreground); border-color: transparent; box-shadow: var(--shadow-blue); opacity: 1; }
 .lobby-friends-link { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 44px; font-size: 11px; font-weight: 600; color: var(--primary); }
 .lobby-friends-link:active { opacity: .7; }
+.push-hint { margin-top: 12px; padding: 10px 12px; border-radius: 14px; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 8px 10px; background: var(--secondary); color: var(--secondary-foreground); }
+.push-hint > svg { width: 18px; height: 18px; color: var(--primary); }
+.push-hint p { font-size: 12px; line-height: 1.35; overflow-wrap: anywhere; }
+.push-hint button { grid-column: 1 / -1; min-height: 40px; border-radius: 10px; font-size: 13px; font-weight: 700; background: var(--gradient-gold); color: var(--primary-foreground); }
+.push-hint button:disabled { opacity: .55; }
+.push-offer { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.push-offer > svg { width: 28px; height: 28px; color: var(--primary); }
+.push-offer h2 { font-family: var(--font-display); font-size: 18px; font-weight: 700; }
+.push-offer p { font-size: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.push-offer-actions { display: flex; gap: 8px; width: 100%; margin-top: 6px; }
 .lobby-code-input { flex: 1; min-width: 0; min-height: 44px; padding: 8px 10px; border-radius: 11px; background: var(--secondary); color: var(--foreground); border: 1px solid color-mix(in oklab, var(--border) 50%, transparent); font-family: var(--font-display); font-weight: 700; font-size: 18px; letter-spacing: .3em; text-align: center; text-transform: uppercase; outline: none; }
 .lobby-code-input:focus { border-color: color-mix(in oklab, var(--accent) 60%, transparent); }
 .lobby-code-input::placeholder { color: color-mix(in oklab, var(--muted-foreground) 40%, transparent); }

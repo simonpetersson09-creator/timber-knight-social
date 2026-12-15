@@ -3,7 +3,7 @@ import { z } from "zod";
 import { cleanName, friendCode } from "./profile";
 import { COMPUTER_RATINGS } from "./rating";
 import { sanitizeDiagnosticDetail, sanitizeDiagnosticText } from "./diagnostics";
-import { Cred, PLAYER_COLS as COLS, allMatches, auth, db, enforceAbuseLimit, requestSubject, sha256 as hash, stockholmDay } from "./server/core";
+import { Cred, PLAYER_COLS as COLS, allMatches, auth, db, deliverPushBatch, enforceAbuseLimit, requestSubject, sha256 as hash, stockholmDay } from "./server/core";
 
 export const registerPlayer = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => Cred.extend({
@@ -119,6 +119,8 @@ export const sendFriendRequest = createServerFn({ method: "POST" })
       if (error.code === "23505") return { result: "sent" as const };
       throw new Error("friend_request_failed");
     }
+    // The insert trigger queued the notification; a delivery problem must not fail the request.
+    await deliverPushBatch(a).catch(() => {});
     return { result: "sent" as const };
   });
 

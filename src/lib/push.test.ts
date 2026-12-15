@@ -80,3 +80,22 @@ it("serializes token updates and retries failed uploads", async () => {
   m.callbacks.registration?.({ value: "retry" });
   await vi.waitFor(() => expect(m.setPush).toHaveBeenCalledTimes(4));
 });
+
+it("the player's own button asks again even after an earlier answer", async () => {
+  m.getMeta.mockReturnValue({ pushAsked: true });
+  const { askPushOnFirstOnline, enablePush } = await import("./push");
+  await askPushOnFirstOnline();
+  expect(m.requestPermissions).not.toHaveBeenCalled();
+  expect(await enablePush()).toBe("granted");
+  expect(m.requestPermissions).toHaveBeenCalledTimes(1);
+  expect(m.register).toHaveBeenCalledTimes(1);
+  m.getMeta.mockReturnValue({ pushAsked: false });
+});
+
+it("reports an undecided phone as prompt and the web as unsupported", async () => {
+  m.checkPermissions.mockResolvedValueOnce({ receive: "prompt-with-rationale" });
+  const { pushState } = await import("./push");
+  expect(await pushState()).toBe("prompt");
+  m.native.mockReturnValueOnce(false);
+  expect(await pushState()).toBe("unsupported");
+});

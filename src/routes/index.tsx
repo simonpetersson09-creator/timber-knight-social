@@ -1,3 +1,4 @@
+import { PushOffer } from "@/components/PushPrompt";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
@@ -245,6 +246,7 @@ function Home() {
         )}
       </motion.div>
       <LanguageSheet open={langOpen} onClose={() => setLangOpen(false)} />
+    <PushOffer />
     </main>
   );
 }

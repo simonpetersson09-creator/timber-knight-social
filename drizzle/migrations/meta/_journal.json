@@ -169,6 +169,13 @@
       "when": 1796155564218,
       "tag": "0023_new_player_rd_150",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797368622311,
+      "tag": "0024_friend_request_push",
+      "breakpoints": true
     }
   ]
 }

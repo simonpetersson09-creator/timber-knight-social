@@ -3,6 +3,7 @@ import { getCred, loadMe } from "./identity";
 import { getMeta, setMeta } from "./meta";
 import { setPush } from "./players.functions";
 import { report } from "./report";
+import type { PushState } from "./notification-preferences";
 import type { PluginListenerHandle } from "@capacitor/core";
 
 let listeners: Promise<void> | undefined;
@@ -27,8 +28,9 @@ async function ensureListeners() {
       handles.push(await PushNotifications.addListener("registration", (t) => updateToken(t.value)));
       handles.push(await PushNotifications.addListener("registrationError", () => report("error", "push_registration", "Native registration failed")));
       handles.push(await PushNotifications.addListener("pushNotificationActionPerformed", (a) => {
-        const game = (a.notification.data as { game?: unknown } | undefined)?.game;
-        location.href = typeof game === "string" && game ? `/match?id=${encodeURIComponent(game)}` : "/";
+        const data = a.notification.data as { game?: unknown; open?: unknown } | undefined;
+        const game = data?.game;
+        location.href = typeof game === "string" && game ? `/match?id=${encodeURIComponent(game)}` : data?.open === "friends" ? "/friends" : "/";
       }));
     } catch (error) {
       await Promise.allSettled(handles.map((handle) => handle.remove()));
@@ -50,9 +52,7 @@ function register() {
   return registering;
 }
 
-/** Asked the first time the player starts online play – never at app launch. */
-export async function askPushOnFirstOnline() {
-  if (!isNative() || getMeta().pushAsked) return;
+function requestPush() {
   if (!asking) asking = (async () => {
     try {
       const { PushNotifications } = await import("@capacitor/push-notifications");
@@ -64,6 +64,29 @@ export async function askPushOnFirstOnline() {
     }
   })().finally(() => { asking = undefined; });
   return asking;
+}
+
+/** The phone's own question, once, when the player opens an invitation or a notification switch. */
+export async function askPushOnFirstOnline() {
+  if (!isNative() || getMeta().pushAsked) return;
+  return requestPush();
+}
+
+/** What the phone currently allows; the web and missing plugins count as unsupported. */
+export async function pushState(): Promise<PushState> {
+  if (!isNative()) return "unsupported";
+  try {
+    const { PushNotifications } = await import("@capacitor/push-notifications");
+    const receive = (await PushNotifications.checkPermissions()).receive;
+    return receive === "granted" || receive === "denied" ? receive : "prompt";
+  } catch { return "unsupported"; }
+}
+
+/** The player pressed our own "turn on" button: ask the phone and report where that left us. */
+export async function enablePush(): Promise<PushState> {
+  if (!isNative()) return "unsupported";
+  await requestPush();
+  return pushState();
 }
 
 /** At launch: re-register only if permission was already granted earlier. */

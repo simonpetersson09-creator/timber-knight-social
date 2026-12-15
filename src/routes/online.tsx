@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState } from "react";
 import { motion } from "framer-motion";
 import { Send, KeyRound, Users, ChevronRight, ScanLine, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -9,7 +9,7 @@ import { useMe } from "@/hooks/use-me";
 import { useI18n } from "@/lib/i18n";
 import { getCred } from "@/lib/identity";
 import { createLobby, joinGame } from "@/lib/online.functions";
-import { askPushOnFirstOnline } from "@/lib/push";
+import { PushHint } from "@/components/PushPrompt";
 import { report, reportError } from "@/lib/report";
 
 export const Route = createFileRoute("/online")({
@@ -32,7 +32,6 @@ function FriendPlay() {
   const [busy, setBusy] = useState(false);
   const [scanning, setScanning] = useState(false);
   const scanned = useCallback((value: string) => { setCode(value); setScanning(false); }, []);
-  useEffect(() => { void askPushOnFirstOnline(); }, []);
   async function enter(kind: "create" | "join") {
     if (busy || !me) return;
     setBusy(true);
@@ -75,6 +74,7 @@ function FriendPlay() {
         </motion.button>
       </section>
     </div>
+    <PushHint />
     {scanning && <QrScanner onCode={scanned} onClose={() => setScanning(false)} />}
   </main>;
 }

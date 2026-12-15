@@ -23,6 +23,7 @@ export const KEYS = [
   "moveHistory", "finalPosition", "searchHint", "adChoicesUnavailable",
   "friendComparisonAhead", "friendComparisonBehind", "friendComparisonEven",
   "viewBoard", "rating", "opponent", "allTime", "nameTurn", "savedGameExpires", "enginePaused",
+  "pushFriendRequest", "pushAskText", "pushAskYes", "notNow", "pushDeniedHint",
 ] as const;
 export type Key = (typeof KEYS)[number];
 
