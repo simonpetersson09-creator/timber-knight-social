@@ -679,6 +679,13 @@ export type Database = {
         Args: { p_job: string; p_owner: string }
         Returns: undefined
       }
+      rematch_chess_game: {
+        Args: { p_game: string; p_player: string }
+        Returns: {
+          event: string
+          id: string
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

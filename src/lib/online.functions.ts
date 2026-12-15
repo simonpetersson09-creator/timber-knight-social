@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { Chess } from "chess.js";
 import { z } from "zod";
-import { canAbandonQuick, canCloseOnlineGame, CHAT_PHRASES, LOBBY_TTL_MS, MOVE_LIMIT_MS, statsFor, computerMatchRows, mergeMatchRows, type MatchRow } from "./online-rules";
+import { canAbandonQuick, canCloseOnlineGame, CHAT_PHRASES, hostPlaysWhite, LOBBY_TTL_MS, MOVE_LIMIT_MS, statsFor, computerMatchRows, mergeMatchRows, type MatchRow } from "./online-rules";
 import { automaticDrawReason } from "./chess-rules";
 import { Cred, PLAYER_COLS, allMatches, auth, deliverPushBatch, enforceAbuseLimit, finishGame, finishTimedOutGame, nameOf, notify, requestSubject, sweepGames, type DB } from "./server/core";
 
@@ -17,7 +17,8 @@ async function playerName(a: DB, id: string) {
 }
 /** Starts a waiting game: the inviting host always gets the mahogany (white) pieces. */
 async function start(a: DB, gameId: string, host: string, guest: string) {
-  const hostWhite = true;
+  const { data: waiting } = await a.from("games").select("white").eq("id", gameId).maybeSingle();
+  const hostWhite = hostPlaysWhite(waiting?.white, guest);
   const { data } = await a.from("games").update({
     status: "active", white: hostWhite ? host : guest, black: hostWhite ? guest : host, invitee: guest,
     last_move_at: new Date().toISOString(), expires_at: later(MOVE_LIMIT_MS), updated_at: new Date().toISOString(),
@@ -63,6 +64,19 @@ export const inviteFriend = createServerFn({ method: "POST" })
     // The invitation transaction and its outbox trigger commit together.
     await deliverPushBatch(a);
     return { id: invitation.id, merged: invitation.event === "started" };
+  });
+
+/** Rematch from a finished game: no friendship needed, colours swap, and two simultaneous requests start one game. */
+export const rematchGame = createServerFn({ method: "POST" })
+  .inputValidator((d: unknown) => Cred.extend({ gameId: z.string().uuid() }).parse(d))
+  .handler(async ({ data }) => {
+    const { a, me } = await auth(data);
+    await enforceAbuseLimit("invites", requestSubject(me));
+    const { data: next, error } = await a.rpc("rematch_chess_game", { p_player: me, p_game: data.gameId }).single();
+    if (error?.message.includes("rematch_unavailable")) return { result: "unavailable" as const };
+    if (error || !next) throw new Error("rematch_failed");
+    await deliverPushBatch(a);
+    return { result: "ok" as const, id: next.id, started: next.event === "started" };
   });
 
 export const createLobby = createServerFn({ method: "POST" })
@@ -161,7 +175,13 @@ export const getOnlineGame = createServerFn({ method: "POST" })
     const { data: chat } = await a.from("game_chat").select("id, player, phrase, created_at").eq("game_id", g.id).gt("id", data.after).order("id").limit(50);
     const { data: rated } = fresh.status === "finished" ? await a.from("matches").select("rating_delta_w, rating_delta_b").eq("game_id", g.id).maybeSingle() : { data: null };
     const ratingDelta = rated ? (fresh.white === me ? rated.rating_delta_w : fresh.black === me ? rated.rating_delta_b : null) : null;
-    return { me, game: fresh, players: ps ?? [], chat: chat ?? [], ratingDelta };
+    // An open rematch request from the opponent, so the result view can offer to accept it.
+    const opponent = fresh.white === me ? fresh.black : fresh.white;
+    const { data: offer } = fresh.status === "finished" && opponent
+      ? await a.from("games").select("id").eq("kind", "invite").eq("status", "waiting").eq("host", opponent).eq("invitee", me)
+        .gt("expires_at", new Date().toISOString()).gt("created_at", fresh.created_at).order("created_at", { ascending: false }).limit(1).maybeSingle()
+      : { data: null };
+    return { me, game: fresh, players: ps ?? [], chat: chat ?? [], ratingDelta, rematchOffer: offer?.id ?? null };
   });
 
 async function loadActive(a: DB, gameId: string, me: string) {

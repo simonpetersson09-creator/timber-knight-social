@@ -107,3 +107,12 @@ it("Din statistik counts finished computer games together with online games", ()
   const s = statsFor2("me", mergeMatchRows(online, cpu));
   expect(s).toMatchObject({ played: 3, wins: 2, draws: 1, losses: 0, streak: 2 });
 });
+
+describe("rematch colours", () => {
+  it("gives the host white in an ordinary game and the joining player white when a rematch reserved it", async () => {
+    const { hostPlaysWhite } = await import("./online-rules");
+    expect(hostPlaysWhite(null, "guest")).toBe(true);
+    expect(hostPlaysWhite("host", "guest")).toBe(true);
+    expect(hostPlaysWhite("guest", "guest")).toBe(false);
+  });
+});

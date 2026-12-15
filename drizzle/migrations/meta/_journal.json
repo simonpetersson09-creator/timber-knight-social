@@ -190,6 +190,13 @@
       "when": 1797372102987,
       "tag": "0026_chat_phrase_brb",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797372540189,
+      "tag": "0027_rematch_chess_game",
+      "breakpoints": true
     }
   ]
 }

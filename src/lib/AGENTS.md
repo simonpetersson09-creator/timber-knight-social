@@ -1,3 +1,5 @@
 - Error diagnostics use diagnostics.ts for browser/server scrubbing and store versioned context inside the existing event detail; this preserves old clients and avoids schema/permission changes.
 - reportError is best-effort and excludes deliberate AbortError cancellations; logging must never interrupt recovery or alter chess outcomes.
 - Push: only an explicit player action triggers the OS permission prompt (PushPrompt.tsx, settings, join links), so a soft "not now" never spends the one-time system prompt.
+- Rematch: the service-only rematch_chess_game operation creates the invite from a finished game (no friendship needed) and reserves white on the waiting row; start() honours it via hostPlaysWhite so colours swap on every accept path.
+- Quick play never drops into a computer game on its own when a search goes unanswered: the player chooses between a fresh search and the computer; only an unreachable server falls back automatically.

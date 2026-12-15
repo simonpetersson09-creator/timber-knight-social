@@ -12,7 +12,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Chess, type Square } from "chess.js";
 import QRCode from "qrcode";
-import { ArrowLeft, Eye, Flag, Handshake, MessageCircle, Share2 } from "lucide-react";
+import { ArrowLeft, Eye, Flag, Handshake, Loader2, MessageCircle, RotateCcw, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { z } from "zod";
 import { ChessBoard } from "@/components/ChessBoard";
@@ -22,7 +22,7 @@ import { Modal } from "@/components/Modal";
 import { PromotionPicker } from "@/components/PromotionPicker";
 import { useI18n, type Key } from "@/lib/i18n";
 import { getCred, loadMe } from "@/lib/identity";
-import { abandonQuickMatch, cancelGame, createLobby, inviteFriend, joinGame, gameAction, getOnlineGame, makeMove, quickMatch, sendChat } from "@/lib/online.functions";
+import { abandonQuickMatch, cancelGame, createLobby, inviteFriend, joinGame, gameAction, getOnlineGame, makeMove, quickMatch, rematchGame, sendChat } from "@/lib/online.functions";
 import { displayName, flagOf, isOnline } from "@/lib/profile";
 import { CHAT_PHRASES, createOnlineReadGuard, onlineGameCountsForStats, QUICK_WAIT_MS, shouldFallbackQuick, startSequentialPolling } from "@/lib/online-rules";
 import { useBackHandler } from "@/lib/back-handler";
@@ -64,6 +64,27 @@ function Match() {
   const [onlineReady, setOnlineReady] = useState(false);
   const quickCancelled = useRef(false);
   const quickLeaving = useRef(false);
+  // After an unanswered search the player chooses: search again, or play the computer.
+  const [quickChoice, setQuickChoice] = useState<"ask" | "restart" | null>(null);
+  const noOpponent = useCallback(() => setQuickChoice("ask"), []);
+  useEffect(() => { if (id === "new" && quickChoice === "restart") setQuickChoice(null); }, [id, quickChoice]);
+  const waitLonger = useCallback(() => {
+    quickCancelled.current = false;
+    setQuickReady(false);
+    setQuickChoice("restart");
+    report("play", "quick_match_wait_longer", JSON.stringify({ level, clock }));
+    void navigate({ to: "/match", search: { id: "new", level, clock }, replace: true });
+  }, [navigate, level, clock]);
+  const playComputer = useCallback(async () => {
+    const local = createGame({ mode: "ai", level: level ?? "medium", human: "w", clock: CLOCKS[clock ?? 0] ?? null });
+    if (local) {
+      report("play", "local_game_started", JSON.stringify({ game: local.id, level: local.level, mode: local.mode, fallback: true, chosen: true }));
+      await navigate({ to: "/play", search: { id: local.id }, replace: true });
+    } else {
+      toast.error(t("maxSaved"));
+      await navigate({ to: "/", replace: true });
+    }
+  }, [navigate, level, clock, t]);
   const quickCreated = useCallback((gameId: string) => {
     setQuickId(gameId);
     setQuickReady(false);
@@ -90,9 +111,11 @@ function Match() {
     finally { quickLeaving.current = false; }
   }, [quickId, navigate, t]);
 
+  if (quickChoice === "ask") return <QuickChoiceScreen onWait={waitLonger} onComputer={() => void playComputer()} onCancel={() => void navigate({ to: "/", replace: true })} />;
+  if (quickChoice === "restart" && id !== "new") return <QuickSearchScreen onCancel={() => undefined} />;
   if (id === "new" || quickId === id) {
     return <>
-      {id === "new" ? <QuickStarter cancelled={quickCancelled} onCreated={quickCreated} /> : <MatchSession key={id} managed="quick" onReady={quickReadyToShow} />}
+      {id === "new" ? <QuickStarter cancelled={quickCancelled} onCreated={quickCreated} /> : <MatchSession key={id} managed="quick" onReady={quickReadyToShow} onNoOpponent={noOpponent} />}
       {!quickReady && <QuickSearchScreen onCancel={() => void cancelQuick()} />}
     </>;
   }
@@ -175,7 +198,7 @@ function QuickStarter({ cancelled, onCreated }: { cancelled: { current: boolean 
   return null;
 }
 
-function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onReady?: () => void }) {
+function MatchSession({ managed, onReady, onNoOpponent }: { managed?: "quick" | "online"; onReady?: () => void; onNoOpponent?: () => void }) {
   const { id, level: fallbackLevel = "medium", clock: fallbackClock = 0 } = Route.useSearch();
   const { t } = useI18n();
   const navigate = useNavigate();
@@ -186,6 +209,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
   const [ask, setAsk] = useState<"resign" | "offerDraw" | "chat" | null>(null);
   const [showResult, setShowResult] = useState(false);
   const [leavingHome, setLeavingHome] = useState(false);
+  const [rematching, setRematching] = useState(false);
   const [sharingLink, setSharingLink] = useState(false);
   const [actionPending, setActionPending] = useState(false);
   const [reviewPly, setReviewPly] = useState<number | null>(null);
@@ -308,6 +332,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
         if (!readGuard.active || leavingRef.current) return;
         if (abandoned.status === "active") return;
         if (abandoned.status !== "expired") { fallbackStarted.current = false; return; }
+        if (onNoOpponent) { report("play", "quick_match_no_opponent", g.id); onNoOpponent(); return; }
         const local = createGame({ mode: "ai", level: fallbackLevel, human: "w", clock: CLOCKS[fallbackClock] ?? null });
         if (local) {
           report("play", "local_game_started", JSON.stringify({ game: local.id, level: local.level, mode: local.mode, fallback: true }));
@@ -358,6 +383,19 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
 
   const players = useMemo(() => Object.fromEntries((d?.players ?? []).map((p) => [p.id, p])), [d?.players]);
   if (!g || !me) return managed ? null : <OnlineStartingScreen />;
+
+  async function rematch() {
+    if (!g || rematching || leavingRef.current) return;
+    setRematching(true);
+    try {
+      const next = await rematchGame({ data: { ...getCred(), gameId: g.id } });
+      if (next.result !== "ok") { toast.error(t("expired")); return; }
+      report("play", "online_rematch", JSON.stringify({ from: g.id, game: next.id, started: next.started }));
+      await showPostMatchAd(g.id, "home");
+      await navigate({ to: "/match", search: { id: next.id }, replace: true });
+    } catch (error) { reportError("online_rematch_failed", error); toast.error(t("error")); }
+    finally { setRematching(false); }
+  }
 
   async function goHome() {
     if (!g || leavingRef.current) return;
@@ -626,10 +664,32 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
           <h2 className="brand-wordmark text-3xl">{title}</h2>
           <p className="text-muted-foreground">{reasonText}</p>
           {typeof d?.ratingDelta === "number" && meP && <p className="font-semibold tabular-nums">{t("rating")}: {Math.round(meP.rating) - d.ratingDelta} <span className={d.ratingDelta >= 0 ? "text-primary" : "text-destructive"}>{formatDelta(d.ratingDelta)}</span> → {formatRating(meP.rating, meP.rated_games)}</p>}
+          {d?.rematchOffer && <p className="rematch-offer">{t("rematchWants", { name: opp ? displayName(opp) : t("opponent") })}</p>}
+          {oppId && <button className="action-btn action-gold" disabled={rematching || leavingHome} onClick={() => void rematch()}>{rematching ? <Loader2 className="size-4 animate-spin" /> : <RotateCcw className="size-4" />}{t("rematch")}</button>}
           <button className="action-btn action-ghost" onClick={() => setShowResult(false)}><Eye className="size-4" />{t("viewBoard")}</button>
-          <button className="action-btn action-gold" disabled={leavingHome} onClick={() => void goHome()}>{t("home")}</button>
+          <button className="action-btn action-ghost" disabled={leavingHome || rematching} onClick={() => void goHome()}>{t("home")}</button>
         </div>
       </Modal>
+    </main>
+  );
+}
+
+/** Shown when a quick search found nobody: the player decides to keep searching or to play the computer. */
+function QuickChoiceScreen({ onWait, onComputer, onCancel }: { onWait: () => void; onComputer: () => void; onCancel: () => void }) {
+  const { t } = useI18n();
+  useBackHandler(true, onCancel);
+  return (
+    <main className="quick-search-screen">
+      <div className="quick-search-layout">
+        <div className="quick-search-status">
+          <div className="quick-search-icon" data-still="true"><Piece color="w" type="n" className="size-9" /></div>
+          <h2 className="font-display text-xl font-bold text-foreground">{t("noOpponentNow")}</h2>
+          <p className="text-sm text-muted-foreground">{t("noOpponentChoice")}</p>
+          <Button className="action-btn action-gold h-11 w-full font-semibold" onClick={onWait}>{t("waitLonger")}</Button>
+          <Button variant="secondary" className="h-11 w-full font-semibold" onClick={onComputer}>{t("vsComputer")}</Button>
+          <button type="button" className="text-sm font-semibold text-muted-foreground underline" onClick={onCancel}>{t("cancel")}</button>
+        </div>
+      </div>
     </main>
   );
 }

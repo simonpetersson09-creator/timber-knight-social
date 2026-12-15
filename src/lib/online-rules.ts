@@ -123,3 +123,8 @@ export function canAbandonQuick(game: { kind: string; status: string; host: stri
 
 /** Number of ready-made chat phrases (keys chat0…); the database chat guard accepts the same range. */
 export const CHAT_PHRASES = 17;
+
+/** The host plays white unless the waiting game already reserves white for the joining player (a rematch swaps colours). */
+export function hostPlaysWhite(reservedWhite: string | null | undefined, guest: string): boolean {
+  return reservedWhite !== guest;
+}
