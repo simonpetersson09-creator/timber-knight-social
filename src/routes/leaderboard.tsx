@@ -5,12 +5,10 @@ import { PageHeader } from "@/components/PageHeader";
 import { useMe } from "@/hooks/use-me";
 import { usePageCache } from "@/hooks/use-page-cache";
 import { useI18n } from "@/lib/i18n";
-import { getCred } from "@/lib/identity";
-import { getLeaderboard, myOnlineStats } from "@/lib/online.functions";
-import { STATS_CHANGED } from "@/lib/storage";
+import { getLeaderboard } from "@/lib/online.functions";
+import { getStats, STATS_CHANGED, type Stats } from "@/lib/storage";
 import { toast } from "sonner";
 import { displayName, flagOf } from "@/lib/profile";
-import type { OnlineStats } from "@/lib/online-rules";
 import { reportError } from "@/lib/report";
 import { formatRating } from "@/lib/rating";
 
@@ -35,7 +33,21 @@ function Leaderboard() {
   const { t } = useI18n();
   const { me } = useMe();
   const [lists, setLists] = usePageCache<Lists>("leaderboard.lists");
-  const [stats, setStats] = usePageCache<OnlineStats>("leaderboard.stats");
+  const [stats, setStats] = usePageCache<Stats>("home.stats");
+  useEffect(() => {
+    const refresh = () => setStats(getStats());
+    refresh();
+    window.addEventListener(STATS_CHANGED, refresh);
+    window.addEventListener("storage", refresh);
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener(STATS_CHANGED, refresh);
+      window.removeEventListener("storage", refresh);
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [me?.id, setStats]);
   useEffect(() => {
     if (!me) return;
     let disposed = false;
@@ -46,13 +58,12 @@ function Leaderboard() {
       if (pending || document.visibilityState === "hidden") return;
       pending = true;
       try {
-        const [nextStats, world, c, month] = await Promise.all([
-          myOnlineStats({ data: getCred() }), get("year", null),
+        const [world, c, month] = await Promise.all([
+          get("year", null),
           country ? get("year", country) : Promise.resolve([] as Row[]), get("month", null),
         ]);
         if (disposed) return;
         const v = { world, country: c, month };
-        setStats(nextStats);
         setLists(v);
       } catch (error) {
         // A failed read must never replace real statistics with a false empty list.
@@ -71,7 +82,8 @@ function Leaderboard() {
     };
   }, [me?.id, me?.country, t]);
 
-  const statRows: [string, string | number][] = [[t("played"), stats?.played ?? "…"], [t("wins"), stats?.wins ?? "…"], [t("draws"), stats?.draws ?? "…"], [t("winRate"), stats ? `${stats.winRate}%` : "…"], [t("streak"), stats?.streak ?? "…"]];
+  const winRate = stats?.played ? Math.round(stats.wins / stats.played * 100) : 0;
+  const statRows: [string, string | number][] = [[t("played"), stats?.played ?? "…"], [t("wins"), stats?.wins ?? "…"], [t("draws"), stats?.draws ?? "…"], [t("winRate"), stats ? `${winRate}%` : "…"], [t("streak"), stats?.streak ?? "…"]];
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col gap-3 px-5 pt-[calc(20px+env(safe-area-inset-top))] pb-[calc(32px+env(safe-area-inset-bottom))]">
       <PageHeader title={t("stats")} />

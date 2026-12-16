@@ -110,6 +110,22 @@ describe("local statistics", () => {
     expect(getStats()).toMatchObject({ played: 0, wins: 0, losses: 0, draws: 0, streak: 0, bestStreak: 0 });
     expect(getStats()).not.toHaveProperty("levelWins");
   });
+  it("reset clears computer and online totals for subscribed statistics views", () => {
+    recordResult("computer-finish", "win", "medium", true, "ai");
+    recordResult("online-finish", "draw", null, true, "online");
+    let displayedStats = getStats();
+    expect(displayedStats.played).toBe(2);
+    const refresh = () => { displayedStats = getStats(); };
+    window.addEventListener(STATS_CHANGED, refresh);
+    try {
+      resetStats();
+      expect(displayedStats).toMatchObject({ played: 0, wins: 0, losses: 0, draws: 0, streak: 0, byMode: {}, byLevel: {} });
+      recordResult("next-finish", "win", "medium", true, "ai");
+      expect(displayedStats).toMatchObject({ played: 1, wins: 1, draws: 0, streak: 1 });
+    } finally {
+      window.removeEventListener(STATS_CHANGED, refresh);
+    }
+  });
   it("tracks each level and game mode without changing total results", () => {
     recordResult("a", "win", "beginner", true, "ai");
     recordResult("b", "loss", "master", true, "ai");
