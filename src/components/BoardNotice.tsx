@@ -1,7 +1,7 @@
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { Bot, Crown, Handshake, ShieldAlert, type LucideIcon } from "lucide-react";
+import { BookOpen, Bot, Crown, Handshake, ShieldAlert, type LucideIcon } from "lucide-react";
 
-export type BoardNoticeKind = "draw" | "check" | "checkmate" | "info";
+export type BoardNoticeKind = "draw" | "check" | "checkmate" | "info" | "opening";
 
 export type BoardNoticeData = {
   text: string;
@@ -13,6 +13,7 @@ const ICONS: Record<BoardNoticeKind, LucideIcon> = {
   check: ShieldAlert,
   checkmate: Crown,
   info: Bot,
+  opening: BookOpen,
 };
 
 export function BoardNotice({ notice }: { notice: BoardNoticeData | null }) {

@@ -16,6 +16,7 @@ import { ArrowLeft, Eye, Flag, Handshake, Loader2, MessageCircle, RotateCcw, Sha
 import { toast } from "sonner";
 import { z } from "zod";
 import { ChessBoard } from "@/components/ChessBoard";
+import { useOpeningNotice } from "@/lib/use-opening-notice";
 import { BoardNotice, type BoardNoticeData } from "@/components/BoardNotice";
 import { Piece } from "@/components/Piece";
 import { Modal } from "@/components/Modal";
@@ -270,6 +271,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
     }
   }, [id, game, t, navigate, notifyCheck, showNotice, fallbackLevel, fallbackClock, readGuard]);
 
+  useOpeningNotice(game, showNotice);
   useEffect(() => {
     // Realtime doorbell: empty "changed" signal, data still read via the verified server function.
     const stop = startSequentialPolling(load, 10_000);

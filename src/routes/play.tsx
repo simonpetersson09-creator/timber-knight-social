@@ -13,6 +13,7 @@ import { useMe } from "@/hooks/use-me";
 import { displayName } from "@/lib/profile";
 import { computerDisplayName } from "@/lib/computer-opponent";
 import { report } from "@/lib/report";
+import { useOpeningNotice } from "@/lib/use-opening-notice";
 import { BoardNotice, type BoardNoticeData } from "@/components/BoardNotice";
 import { CHECKMATE_RESULT_DELAY_MS, FALLBACK_NOTICE_MS, MATCH_NOTICE_MS, MAX_DRAW_OFFERS, PLAY_FALLBACK_NOTICE, normalizedDrawOffers, playNoticeFromSearch, shouldSendDrawOffer } from "@/lib/play-motion";
 import { automaticDrawReason, otherColor, timeoutWinner } from "@/lib/chess-rules";
@@ -98,6 +99,7 @@ function Play() {
   const finishedGame = useRef<string | null>(null);
   const refresh = () => setTick((x) => x + 1);
 
+  useOpeningNotice(game, showNotice);
   useEffect(() => () => {
     if (noticeTimer.current) clearTimeout(noticeTimer.current);
     if (endTimer.current) clearTimeout(endTimer.current);
