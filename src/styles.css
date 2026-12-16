@@ -390,6 +390,8 @@ h1, h2, h3, h4 { font-family: "Space Grotesk", system-ui, sans-serif; }
   border-color: color-mix(in oklab, var(--primary) 30%, transparent);
   background: radial-gradient(ellipse at 50% 30%, var(--board-frame-shade), transparent 75%), linear-gradient(color-mix(in oklab, var(--ebony) 55%, transparent), color-mix(in oklab, var(--ebony) 55%, transparent)), url("./assets/wood-dark.jpg") center/cover;
   color: var(--ivory); }
+/* Small parts sample the texture at the tray's scale, so all three share one tone. */
+.game-clock[data-piece], .game-player-card[data-piece] { background-size: auto, auto, 370px 370px; }
 .captured-tray[data-owner="w"] { box-shadow: inset 0 5px 9px color-mix(in oklab, var(--wood-frame-deep) 40%, transparent), 0 2px 6px var(--board-frame-shade); }
 .captured-new { animation: captured-arrive 0s both; }
 @keyframes captured-arrive { from { visibility: hidden; } }
@@ -684,6 +686,7 @@ body { overscroll-behavior-y: contain; }
    and the name plate pulses twice when the turn passes to you. */
 .captured-tray { transition: filter .35s ease, box-shadow .35s ease; }
 main:has(.tray-turn:not(.tray-result)) .captured-tray { filter: brightness(.82) saturate(.85); }
+main:has(.tray-turn:not(.tray-result)) :is(.game-player-card, .game-clock):not([data-active="you"], [data-active="opp"]) { filter: brightness(.82) saturate(.85); transition: filter .35s ease; }
 main .relative:has(> .tray-turn:not(.tray-result)) > .captured-tray { filter: none;
   box-shadow: 0 0 0 1.5px color-mix(in oklab, var(--primary-glow) 85%, transparent), 0 0 16px 2px color-mix(in oklab, var(--primary-glow) 45%, transparent), inset 0 5px 9px color-mix(in oklab, var(--wood-frame-deep) 40%, transparent); }
 .tray-turn[data-mine="true"]:not(.tray-result) > span { animation: turn-plate-pulse .7s ease-in-out 2; }
