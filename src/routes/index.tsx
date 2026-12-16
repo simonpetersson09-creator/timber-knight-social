@@ -281,9 +281,10 @@ function OnlineCard({ g, busy, closing, onAccept, onDecline }: { g: OnlineRow; b
       <Link to="/match" search={{ id: g.id }} className="card-link">
         <span className={`card-chip${g.myTurn ? " card-chip-light" : ""}`}><Play /></span>
         <span className="card-body"><span className="card-name">{name}</span>
-          <span className="card-sub">{g.myTurn ? t("yourTurn") : t("opponentTurn")} · ♟ {g.moveNo}</span>
+          <span className="card-sub">♟ {g.moveNo}</span>
           <MoveDeadline expiresAt={g.expires_at} />
         </span>
+        <span className={g.myTurn ? "card-pill card-pill-action animate-pulse" : "card-pill"}>{g.myTurn ? t("yourTurn") : t("opponentTurn")}</span>
       </Link>
       <Button variant="ghost" className="card-pill" disabled={busy} onClick={onDecline}>{closing ? <Loader2 className="animate-spin" /> : t("close")}</Button>
     </div>

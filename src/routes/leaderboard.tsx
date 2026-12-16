@@ -116,7 +116,7 @@ function Board({ title, sub, rows, me, empty }: { title: string; sub: string; ro
             <span className="lb-rank" data-top={i < 3}>{i + 1}</span>
             <span className="lb-avatar friend-avatar"><PlayerAvatar avatar={r.avatar} /></span>
             <div className="lb-name py-1">
-              <div className="truncate">{displayName({ name: r.name, player_number: Number(r.player_number) })} {r.country && flagOf(r.country)}</div>
+              <div className="truncate">{r.country && `${flagOf(r.country)} `}{displayName({ name: r.name, player_number: Number(r.player_number) })}</div>
               <div className="truncate text-[10px] text-muted-foreground">{t("rating")} · {r.rating == null ? "—" : formatRating(r.rating, null)}</div>
             </div>
             <span className="lb-value">{Number(r.score)}</span>

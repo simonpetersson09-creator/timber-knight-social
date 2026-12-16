@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { PageHeader } from "@/components/PageHeader";
-import { PlayerAvatar } from "@/components/PlayerAvatar";
+import { PlayerAvatar, forgetPhoto } from "@/components/PlayerAvatar";
 import { LanguageSheet } from "@/components/LanguageSheet";
 import { Modal } from "@/components/Modal";
 import { LANGUAGES, useI18n } from "@/lib/i18n";
@@ -73,12 +73,14 @@ function SettingsPage() {
       else { setEditing(false); setCountry(nextCountry); reload(true); toast.success(t("saved")); }
     } catch (error) { reportError("profile_save_failed", error); toast.error(t("error")); } finally { setBusy(false); }
   }
+  const [photoVersion, setPhotoVersion] = useState(0);
   async function photo(file: File | null) {
     if (!me || busy) return;
     setBusy(true);
     try {
       const jpeg = file ? await photoToJpeg(file) : null;
       const r = await saveProfilePhoto({ data: { ...getCred(), jpeg } });
+      forgetPhoto(me.id); setPhotoVersion((v) => v + 1);
       setAvatar(r.avatar); reload(true); toast.success(t("saved"));
     } catch (error) { reportError("profile_photo_failed", error); toast.error(t("error")); } finally { setBusy(false); }
   }
@@ -120,7 +122,7 @@ function SettingsPage() {
     <Section title={t("profile")}>
       <div className="flex items-center gap-4 px-1 py-2">
         <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-primary/30 bg-secondary text-3xl">
-          <PlayerAvatar avatar={avatar} />
+          <PlayerAvatar key={photoVersion} avatar={avatar} />
         </div>
         <input ref={input} type="file" accept="image/*" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void photo(f); }} />
         <div className="min-w-0 flex-1 space-y-1.5">
