@@ -2,4 +2,4 @@
 - reportError is best-effort and excludes deliberate AbortError cancellations; logging must never interrupt recovery or alter chess outcomes.
 - Push: only an explicit player action triggers the OS permission prompt (PushPrompt.tsx, settings, join links), so a soft "not now" never spends the one-time system prompt.
 - Rematch: the service-only rematch_chess_game operation creates the invite from a finished game (no friendship needed) and reserves white on the waiting row; start() honours it via hostPlaysWhite so colours swap on every accept path.
-- Quick play never drops into a computer game on its own when a search goes unanswered: the player chooses between a fresh search and the computer; only an unreachable server falls back automatically.
+- Quick play automatically starts the selected computer game after an unanswered search or unreachable server; a late pairing and confirmed abandonment take precedence so no opponent is stranded.

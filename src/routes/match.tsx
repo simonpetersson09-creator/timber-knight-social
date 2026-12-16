@@ -64,27 +64,6 @@ function Match() {
   const [onlineReady, setOnlineReady] = useState(false);
   const quickCancelled = useRef(false);
   const quickLeaving = useRef(false);
-  // After an unanswered search the player chooses: search again, or play the computer.
-  const [quickChoice, setQuickChoice] = useState<"ask" | "restart" | null>(null);
-  const noOpponent = useCallback(() => setQuickChoice("ask"), []);
-  useEffect(() => { if (id === "new" && quickChoice === "restart") setQuickChoice(null); }, [id, quickChoice]);
-  const waitLonger = useCallback(() => {
-    quickCancelled.current = false;
-    setQuickReady(false);
-    setQuickChoice("restart");
-    report("play", "quick_match_wait_longer", JSON.stringify({ level, clock }));
-    void navigate({ to: "/match", search: { id: "new", level, clock }, replace: true });
-  }, [navigate, level, clock]);
-  const playComputer = useCallback(async () => {
-    const local = createGame({ mode: "ai", level: level ?? "medium", human: "w", clock: CLOCKS[clock ?? 0] ?? null });
-    if (local) {
-      report("play", "local_game_started", JSON.stringify({ game: local.id, level: local.level, mode: local.mode, fallback: true, chosen: true }));
-      await navigate({ to: "/play", search: { id: local.id }, replace: true });
-    } else {
-      toast.error(t("maxSaved"));
-      await navigate({ to: "/", replace: true });
-    }
-  }, [navigate, level, clock, t]);
   const quickCreated = useCallback((gameId: string) => {
     setQuickId(gameId);
     setQuickReady(false);
@@ -111,11 +90,9 @@ function Match() {
     finally { quickLeaving.current = false; }
   }, [quickId, navigate, t]);
 
-  if (quickChoice === "ask") return <QuickChoiceScreen onWait={waitLonger} onComputer={() => void playComputer()} onCancel={() => void navigate({ to: "/", replace: true })} />;
-  if (quickChoice === "restart" && id !== "new") return <QuickSearchScreen onCancel={() => undefined} />;
   if (id === "new" || quickId === id) {
     return <>
-      {id === "new" ? <QuickStarter cancelled={quickCancelled} onCreated={quickCreated} /> : <MatchSession key={id} managed="quick" onReady={quickReadyToShow} onNoOpponent={noOpponent} />}
+      {id === "new" ? <QuickStarter cancelled={quickCancelled} onCreated={quickCreated} /> : <MatchSession key={id} managed="quick" onReady={quickReadyToShow} />}
       {!quickReady && <QuickSearchScreen onCancel={() => void cancelQuick()} />}
     </>;
   }
@@ -198,7 +175,7 @@ function QuickStarter({ cancelled, onCreated }: { cancelled: { current: boolean 
   return null;
 }
 
-function MatchSession({ managed, onReady, onNoOpponent }: { managed?: "quick" | "online"; onReady?: () => void; onNoOpponent?: () => void }) {
+function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onReady?: () => void }) {
   const { id, level: fallbackLevel = "medium", clock: fallbackClock = 0 } = Route.useSearch();
   const { t } = useI18n();
   const navigate = useNavigate();
@@ -332,7 +309,6 @@ function MatchSession({ managed, onReady, onNoOpponent }: { managed?: "quick" | 
         if (!readGuard.active || leavingRef.current) return;
         if (abandoned.status === "active") return;
         if (abandoned.status !== "expired") { fallbackStarted.current = false; return; }
-        if (onNoOpponent) { report("play", "quick_match_no_opponent", g.id); onNoOpponent(); return; }
         const local = createGame({ mode: "ai", level: fallbackLevel, human: "w", clock: CLOCKS[fallbackClock] ?? null });
         if (local) {
           report("play", "local_game_started", JSON.stringify({ game: local.id, level: local.level, mode: local.mode, fallback: true }));
@@ -670,26 +646,6 @@ function MatchSession({ managed, onReady, onNoOpponent }: { managed?: "quick" | 
           <button className="action-btn action-ghost" disabled={leavingHome || rematching} onClick={() => void goHome()}>{t("home")}</button>
         </div>
       </Modal>
-    </main>
-  );
-}
-
-/** Shown when a quick search found nobody: the player decides to keep searching or to play the computer. */
-function QuickChoiceScreen({ onWait, onComputer, onCancel }: { onWait: () => void; onComputer: () => void; onCancel: () => void }) {
-  const { t } = useI18n();
-  useBackHandler(true, onCancel);
-  return (
-    <main className="quick-search-screen">
-      <div className="quick-search-layout">
-        <div className="quick-search-status">
-          <div className="quick-search-icon" data-still="true"><Piece color="w" type="n" className="size-9" /></div>
-          <h2 className="font-display text-xl font-bold text-foreground">{t("noOpponentNow")}</h2>
-          <p className="text-sm text-muted-foreground">{t("noOpponentChoice")}</p>
-          <Button className="action-btn action-gold h-11 w-full font-semibold" onClick={onWait}>{t("waitLonger")}</Button>
-          <Button variant="secondary" className="h-11 w-full font-semibold" onClick={onComputer}>{t("vsComputer")}</Button>
-          <button type="button" className="text-sm font-semibold text-muted-foreground underline" onClick={onCancel}>{t("cancel")}</button>
-        </div>
-      </div>
     </main>
   );
 }

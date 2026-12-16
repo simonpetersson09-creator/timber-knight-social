@@ -1,9 +1,16 @@
 import { describe, expect, it, vi } from "vitest";
-import { canCloseOnlineGame, DAY, HOUR, INVITE_TTL_MS, LOBBY_TTL_MS, moveDeadline, QUICK_WAIT_MS, shouldAskRating, shouldSendPlayReminder, startSequentialPolling, statsFor, webPathAllowed } from "./online-rules";
+import { canCloseOnlineGame, DAY, HOUR, INVITE_TTL_MS, LOBBY_TTL_MS, moveDeadline, QUICK_WAIT_MS, shouldFallbackQuick, shouldAskRating, shouldSendPlayReminder, startSequentialPolling, statsFor, webPathAllowed } from "./online-rules";
 
 const m = (white: string, black: string, result: "w" | "b" | "d", counts = true) => ({ white, black, result, counts, finished_at: "" });
 describe("online rules", () => {
   it("searches for an online opponent for exactly 20 seconds before computer fallback", () => { expect(QUICK_WAIT_MS).toBe(20_000); });
+  it("automatically falls back after an unanswered search but keeps a late paired opponent", () => {
+    expect(shouldFallbackQuick("quick", "waiting", 19_999)).toBe(false);
+    expect(shouldFallbackQuick("quick", "waiting", 20_000)).toBe(true);
+    expect(shouldFallbackQuick("quick", "expired", 0)).toBe(true);
+    expect(shouldFallbackQuick("quick", "active", 20_000)).toBe(false);
+    expect(shouldFallbackQuick("invite", "waiting", 20_000)).toBe(false);
+  });
   it("invites last 24 h, lobbies 48 h", () => { expect(INVITE_TTL_MS).toBe(24 * HOUR); expect(LOBBY_TTL_MS).toBe(48 * HOUR); });
   it("lets participants delete waiting and active games, but never finished history", () => {
     const game = { status: "waiting", host: "host", invitee: "guest", white: null, black: null };
