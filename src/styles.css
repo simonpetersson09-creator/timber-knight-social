@@ -469,8 +469,11 @@ h1, h2, h3, h4 { font-family: "Space Grotesk", system-ui, sans-serif; }
 }
 
 /* Profile & friends */
-.online-play-layout { height: auto; min-height: 100dvh; gap: 16px; }
-.online-play-layout .play-col { position: relative; top: auto; left: auto; transform: none; display: flex; flex-direction: column; gap: 10px; width: min(100%, 560px, max(280px, calc(100dvh - 390px))); max-width: 100%; }
+/* The board takes exactly the height left after header, profiles, trays and actions (402px)
+   plus safe areas and the chat log, so a phone-sized online game never scrolls. */
+.online-play-layout { height: auto; min-height: 100dvh; gap: 10px; --online-extra: 0px; }
+.online-play-layout:has(.game-chat-history) { --online-extra: 40px; }
+.online-play-layout .play-col { position: relative; top: auto; left: auto; transform: none; display: flex; flex-direction: column; gap: 10px; width: min(100%, 560px, max(280px, calc(100dvh - 402px - env(safe-area-inset-top) - env(safe-area-inset-bottom) - var(--online-extra)))); max-width: 100%; }
 .online-play-layout .player-top, .online-play-layout .player-bottom { position: static; }
 .online-play-layout .play-side { margin-top: 0; flex-shrink: 0; }
 @media (max-height: 620px) { .online-play-layout .play-col { width: min(100%, 400px); } }

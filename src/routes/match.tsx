@@ -597,7 +597,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
           <Button variant="ghost" onClick={() => setAsk("resign")} disabled={g.status !== "active" || actionPending} className="game-action-button game-action-resign"><Flag className="size-4" /> {t("resign")}</Button>
         </div>}
         {chat.length > 0 && (
-          <div className="game-chat-history max-h-16 overflow-y-auto text-xs">
+          <div className="game-chat-history max-h-8 overflow-y-auto text-xs">
             {chat.slice(-6).map((c) => <p key={c.id}><b>{c.player === me ? t("you") : opp ? displayName(opp) : ""}:</b> {t(CHAT[c.phrase] ?? "chat0")}</p>)}
           </div>
         )}
