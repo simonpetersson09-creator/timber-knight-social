@@ -181,7 +181,7 @@ function PlayerRow({ r, showStats, children }: { r: Row; showStats?: boolean; ch
       <div className="friend-card-profile">
         <span className="friend-avatar"><PlayerAvatar avatar={r.player.avatar} /><span className="status-dot" data-on={on} /></span>
         <div className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-normal">{displayName(r.player)} {r.player.country && flagOf(r.player.country)}</span>
+          <span className="block truncate text-sm font-normal">{r.player.country && `${flagOf(r.player.country)} `}{displayName(r.player)}</span>
           <span className="friend-card-meta">{t("rating")} <span className="text-primary tabular-nums">{Math.round(r.player.rating)}</span><span aria-hidden="true"> · </span>{on ? t("online") : t("offline")}</span>
         </div>
       </div>
@@ -197,7 +197,7 @@ function PlayerRow({ r, showStats, children }: { r: Row; showStats?: boolean; ch
     <div className="friend-row">
       <span className="friend-avatar"><PlayerAvatar avatar={r.player.avatar} /><span className="status-dot" data-on={on} /></span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-bold">{displayName(r.player)} {r.player.country && flagOf(r.player.country)}</span>
+        <span className="block truncate text-sm font-bold">{r.player.country && `${flagOf(r.player.country)} `}{displayName(r.player)}</span>
         <span className="block text-[10px] leading-snug text-muted-foreground">
           {on ? t("online") : t("offline")}
         </span>

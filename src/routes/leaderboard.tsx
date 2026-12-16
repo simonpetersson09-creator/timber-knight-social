@@ -5,7 +5,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { useMe } from "@/hooks/use-me";
 import { usePageCache } from "@/hooks/use-page-cache";
 import { useI18n } from "@/lib/i18n";
-import { getLeaderboard } from "@/lib/online.functions";
+import { readLeaderboardLists, type LeaderboardLists, type LeaderboardRow } from "@/lib/leaderboard-lists";
 import { getStats, STATS_CHANGED, type Stats } from "@/lib/storage";
 import { toast } from "sonner";
 import { displayName, flagOf } from "@/lib/profile";
@@ -26,8 +26,8 @@ export const Route = createFileRoute("/leaderboard")({
   component: Leaderboard,
 });
 
-type Row = Awaited<ReturnType<typeof getLeaderboard>>[number];
-type Lists = { world: Row[]; country: Row[]; month: Row[] };
+type Row = LeaderboardRow;
+type Lists = LeaderboardLists;
 
 function Leaderboard() {
   const { t } = useI18n();
@@ -53,17 +53,12 @@ function Leaderboard() {
     let disposed = false;
     let pending = false;
     const country = me?.country ?? null;
-    const get = (kind: "year" | "month", c: string | null) => getLeaderboard({ data: { kind, country: c } });
     const refresh = async () => {
       if (pending || document.visibilityState === "hidden") return;
       pending = true;
       try {
-        const [world, c, month] = await Promise.all([
-          get("year", null),
-          country ? get("year", country) : Promise.resolve([] as Row[]), get("month", null),
-        ]);
+        const v = await readLeaderboardLists(country);
         if (disposed) return;
-        const v = { world, country: c, month };
         setLists(v);
       } catch (error) {
         // A failed read must never replace real statistics with a false empty list.
@@ -96,7 +91,7 @@ function Leaderboard() {
         </div>
       </section>
       <Board title={t("world")} sub={t("winsThisYear")} rows={lists?.world} me={me?.id} empty={t("noRanking")} />
-      <Board title={me?.country ? `${flagOf(me.country)} ${t("country")}` : t("country")} sub={t("winsThisYear")} rows={me?.country ? lists?.country : []} me={me?.id} empty={me?.country ? t("noRanking") : t("pickCountry")} />
+      <Board title={me?.country ? `${flagOf(me.country)} ${t("country")}` : t("country")} sub={t("winsThisYear")} rows={!me ? undefined : me.country ? lists?.country : []} me={me?.id} empty={me?.country ? t("noRanking") : t("pickCountry")} />
       <Board title={t("monthActive")} sub={t("gamesThisMonth")} rows={lists?.month} me={me?.id} empty={t("noRanking")} />
     </main>
   );
@@ -109,7 +104,7 @@ function Board({ title, sub, rows, me, empty }: { title: string; sub: string; ro
       <p className="lb-section-title">{title}</p>
       <p className="lb-sub">{sub}</p>
       <div className="lb-card">
-        {rows === undefined && Array.from({ length: 3 }, (_, i) => <div key={i} className="lb-row" aria-hidden="true"><span className="loading-line w-full" /></div>)}
+        {rows === undefined && Array.from({ length: 3 }, (_, i) => <div key={i} className="lb-row lb-row-loading" aria-hidden="true"><span className="loading-line w-full" /></div>)}
         {rows?.length === 0 && <div className="lb-row"><span className="text-xs text-muted-foreground">{empty}</span></div>}
         {rows?.map((r, i) => (
           <div key={r.player} className="lb-row" data-me={r.player === me}>

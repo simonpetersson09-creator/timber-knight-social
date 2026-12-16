@@ -14,6 +14,7 @@ import { cancelGame, joinGame, myOnline, quickMatch } from "@/lib/online.functio
 import { Button } from "@/components/ui/button";
 import { BrandIcon } from "@/components/BrandIcon";
 import { PlayerAvatar } from "@/components/PlayerAvatar";
+import { readLeaderboardLists, type LeaderboardLists } from "@/lib/leaderboard-lists";
 
 import { displayName } from "@/lib/profile";
 import { report, reportError } from "@/lib/report";
@@ -53,6 +54,15 @@ function Home() {
   const [open, setOpen] = useState<"ai" | null>(null);
   const { me } = useMe();
   const [cachedOnline, setOnline] = usePageCache<OnlineRow[]>("home.online");
+  // Warm the statistics lists once per session so that page opens complete instead of jumping when they arrive.
+  const [cachedLists, setLists] = usePageCache<LeaderboardLists>("leaderboard.lists");
+  const listsWarm = cachedLists !== null;
+  useEffect(() => {
+    if (!me || listsWarm) return;
+    let alive = true;
+    void readLeaderboardLists(me.country ?? null).then((v) => { if (alive) setLists(v); }).catch(() => { /* the statistics page reads and reports itself */ });
+    return () => { alive = false; };
+  }, [me?.id, me?.country, listsWarm, setLists]);
   const online = cachedOnline ?? [];
   const [closingOnline, setClosingOnline] = useState<string | null>(null);
   const closingRef = useRef(false);
