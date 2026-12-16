@@ -70,6 +70,8 @@ function send(item: PendingRating): Promise<RatingResult> {
 
 /** Sends one game now, leaving it queued if the network is down. */
 export async function submitRating(item: PendingRating): Promise<RatingResult | undefined> {
+  // A game that ends the moment the app opens must still be queued under the restored identity.
+  await prepareIdentity().catch(() => {});
   queueRating(item);
   try { return await send(item); } catch { return undefined; }
 }

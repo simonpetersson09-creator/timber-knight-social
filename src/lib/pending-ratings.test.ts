@@ -78,7 +78,7 @@ it("shares one delivery when submission and foreground flush overlap", async () 
   mocks.send.mockImplementation(() => new Promise((done) => { resolve = done; }));
   const submitting = queue.submitRating(item(1));
   const flushing = queue.flushPendingRatings();
-  expect(mocks.send).toHaveBeenCalledTimes(1);
+  await vi.waitFor(() => expect(mocks.send).toHaveBeenCalledTimes(1)); // both wait for the restored identity first
   if (!resolve) throw new Error("Expected pending request");
   resolve(result);
   await Promise.all([submitting, flushing]);
