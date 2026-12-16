@@ -553,7 +553,6 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
   };
   const myDrawOffers = myColor === "w" ? g.draw_offers_w : g.draw_offers_b;
   const reasonText = g.end_reason === "resign" ? "" : g.end_reason === "timeout" && g.result !== "d" ? t("inactiveLoss") : g.end_reason === "checkmate" ? t("checkmate") : t("draw");
-  const status = g.status === "finished" ? title : game.inCheck() ? t("check") : myTurn ? t("yourTurn") : t("opponentTurn");
   const boardGame = gameAtPly(game, reviewPly);
   const reviewing = reviewPly !== null;
   void meP;
@@ -576,7 +575,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
       </div>
       <div className="play-side">
         <MoveHistory game={game} reviewPly={reviewPly} onReview={setReviewPly} />
-        {g.status !== "finished" && <div className="game-status">{status}</div>}
+        {g.status === "active" && game.inCheck() && <div className="game-status">{t("check")}</div>}
         {g.draw_offer && g.draw_offer !== myColor && g.status === "active" && (
           <div className="panel flex flex-col gap-2 p-3 text-center">
             <p className="font-semibold">{t("drawOffer", { side: opp ? displayName(opp) : "" })}</p>
