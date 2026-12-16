@@ -287,5 +287,11 @@ export const getLeaderboard = createServerFn({ method: "POST" })
     const a = await db();
     const { data: rows, error } = await a.rpc("leaderboard", { p_kind: data.kind, p_country: data.country as string });
     if (error) throw new Error(error.message);
-    return rows ?? [];
+    const list = rows ?? [];
+    if (!list.length) return [];
+    // Enrich only players already admitted by the leaderboard's eligibility rules.
+    const { data: players, error: ratingError } = await a.from("players").select("id, rating").in("id", list.map((row) => row.player));
+    if (ratingError) throw new Error("leaderboard_rating_read_failed");
+    const ratings = new Map((players ?? []).map((player) => [player.id, player.rating]));
+    return list.map((row) => ({ ...row, rating: ratings.get(row.player) ?? null }));
   });

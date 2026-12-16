@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { displayName, flagOf } from "@/lib/profile";
 import type { OnlineStats } from "@/lib/online-rules";
 import { reportError } from "@/lib/report";
+import { formatRating } from "@/lib/rating";
 
 export const Route = createFileRoute("/leaderboard")({
   head: () => ({
@@ -90,6 +91,7 @@ function Leaderboard() {
 }
 
 function Board({ title, sub, rows, me, empty }: { title: string; sub: string; rows: Row[] | undefined; me: string | undefined; empty: string }) {
+  const { t } = useI18n();
   return (
     <section className="flex flex-col gap-1">
       <p className="lb-section-title">{title}</p>
@@ -101,7 +103,10 @@ function Board({ title, sub, rows, me, empty }: { title: string; sub: string; ro
           <div key={r.player} className="lb-row" data-me={r.player === me}>
             <span className="lb-rank" data-top={i < 3}>{i + 1}</span>
             <span className="lb-avatar friend-avatar"><PlayerAvatar avatar={r.avatar} /></span>
-            <span className="lb-name">{displayName({ name: r.name, player_number: Number(r.player_number) })} {r.country && flagOf(r.country)}</span>
+            <div className="lb-name py-1">
+              <div className="truncate">{displayName({ name: r.name, player_number: Number(r.player_number) })} {r.country && flagOf(r.country)}</div>
+              <div className="truncate text-[10px] text-muted-foreground">{t("rating")} · {r.rating == null ? "—" : formatRating(r.rating, null)}</div>
+            </div>
             <span className="lb-value">{Number(r.score)}</span>
           </div>
         ))}
