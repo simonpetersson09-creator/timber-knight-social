@@ -1,1 +1,1 @@
-- The online board width in styles.css subtracts the fixed chrome height (402px), safe areas and the chat log (`--online-extra`) so phone-sized online games never scroll; update that budget when adding rows to the match page.
+- Online games keep profiles, board and actions in normal flow with scrolling when needed; chat appears only in transient popups so messages never resize the layout.

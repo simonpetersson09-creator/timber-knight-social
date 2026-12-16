@@ -180,7 +180,6 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
   const { t } = useI18n();
   const navigate = useNavigate();
   const [d, setD] = useState<Data | null>(null);
-  const [chat, setChat] = useState<{ id: number; player: string; phrase: number }[]>([]);
   const [bubble, setBubble] = useState<{ mine: boolean; text: string } | null>(null);
   const [promo, setPromo] = useState<{ from: Square; to: Square } | null>(null);
   const [ask, setAsk] = useState<"resign" | "offerDraw" | "chat" | null>(null);
@@ -251,7 +250,6 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
         const last = r.chat[r.chat.length - 1];
         if (!last) return;
         lastChat.current = last.id;
-        setChat((c) => [...c, ...r.chat].slice(-30));
         if (last.player !== r.me) { setBubble({ mine: false, text: t(CHAT[last.phrase] ?? "chat0") }); feedback("move"); }
       }
       if (r.game.pgn !== prevPgn.current) {
@@ -596,11 +594,6 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
           <Button variant="ghost" onClick={() => setAsk("offerDraw")} disabled={g.status !== "active" || actionPending || game.history().length < 2 || !!g.draw_offer || myDrawOffers >= MAX_DRAW_OFFERS} className="game-action-button game-action-draw"><Handshake className="size-4" /> {t("offerDraw")}</Button>
           <Button variant="ghost" onClick={() => setAsk("resign")} disabled={g.status !== "active" || actionPending} className="game-action-button game-action-resign"><Flag className="size-4" /> {t("resign")}</Button>
         </div>}
-        {chat.length > 0 && (
-          <div className="game-chat-history max-h-8 overflow-y-auto text-xs">
-            {chat.slice(-6).map((c) => <p key={c.id}><b>{c.player === me ? t("you") : opp ? displayName(opp) : ""}:</b> {t(CHAT[c.phrase] ?? "chat0")}</p>)}
-          </div>
-        )}
       </div>
 
       <PromotionPicker
