@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { anonDigits } from "./profile";
-import { ACTIVE_IN_APP_MS, activeInApp, pushSenderName, canClearPushToken, pushRetrySeconds, shouldInvalidatePushToken, shouldRetryPush } from "./push-delivery";
+import { ACTIVE_IN_APP_MS, activeInApp, dropsWhenActive, pushText, pushSenderName, canClearPushToken, pushRetrySeconds, shouldInvalidatePushToken, shouldRetryPush } from "./push-delivery";
 
 describe("push delivery rules", () => {
   it("invalidates only provider-confirmed stale tokens", () => {
@@ -40,4 +40,17 @@ describe("no notifications while the player is in the app", () => {
 describe("sender name in notifications", () => {
   it("keeps a chosen player name", () => expect(pushSenderName("Simon P", "Spelare {n}")).toBe("Simon P"));
   it("shows a nameless player as in the app, not as a raw number", () => expect(pushSenderName("#1111", "Spelare {n}")).toBe(`Spelare ${anonDigits(1111)}`));
+});
+
+describe("game-end and draw-offer notifications", () => {
+  it("never arrive late for a player who saw the event in the open app", () => {
+    for (const key of ["pushDrawOffer", "pushGameWon", "pushGameLost", "pushGameDraw"]) expect(dropsWhenActive(key)).toBe(true);
+  });
+  it("still hold move and invitation notifications until the player has left", () => {
+    for (const key of ["pushTurn", "pushInvite", "pushFriendRequest", "pushRemindMove"]) expect(dropsWhenActive(key)).toBe(false);
+  });
+  it("word a draw offer with the sender's name", () => {
+    expect(pushText("pushDrawOffer", { name: "Alva" })).toEqual({ key: "drawOffer", params: { name: "Alva", side: "Alva" } });
+    expect(pushText("pushGameWon", { name: "Alva" })).toEqual({ key: "pushGameWon", params: { name: "Alva" } });
+  });
 });

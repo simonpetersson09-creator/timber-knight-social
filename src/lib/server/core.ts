@@ -7,7 +7,7 @@ import { timeoutWinner } from "@/lib/chess-rules";
 import { allowsNotification } from "@/lib/notification-preferences";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import { ABUSE_QUOTAS, type AbuseAction } from "./abuse-policy";
-import { ACTIVE_DEFER_SECONDS, activeInApp, pushRetrySeconds, pushSenderName, shouldInvalidatePushToken, shouldRetryPush } from "@/lib/push-delivery";
+import { ACTIVE_DEFER_SECONDS, activeInApp, dropsWhenActive, pushRetrySeconds, pushSenderName, pushText, shouldInvalidatePushToken, shouldRetryPush } from "@/lib/push-delivery";
 
 export const Cred = z.object({ id: z.string().uuid(), secret: z.string().min(20).max(100) });
 export type CredT = z.infer<typeof Cred>;
@@ -74,17 +74,17 @@ export async function deliverPushBatch(a: DB, deadline?: number): Promise<void> 
       if (error) console.error(`Push settlement failed: ${error.message}`);
     };
     const { data: p } = await a.from("players").select("push_token, notify, lang, notify_turn, notify_reminders, notify_play, last_seen").eq("id", job.player).maybeSingle();
-    const key = job.message_key as Key;
-    if (!p?.push_token || !allowsNotification(key, p)) { await settle(true); continue; }
+    if (!p?.push_token || !allowsNotification(job.message_key, p)) { await settle(true); continue; }
     // The open app already shows the event; hold the notification until the player has left.
-    if (activeInApp(p.last_seen, Date.now())) { await settle(false, ACTIVE_DEFER_SECONDS); continue; }
+    if (activeInApp(p.last_seen, Date.now())) { if (dropsWhenActive(job.message_key)) await settle(true); else await settle(false, ACTIVE_DEFER_SECONDS); continue; }
     const attemptedToken = p.push_token;
     const senderParams = pushStrings(job.params);
     if (senderParams["name"]) senderParams["name"] = pushSenderName(senderParams["name"], translate(p.lang, "playerN"));
+    const text = pushText(job.message_key, senderParams);
     const res = await fetch("https://connector-gateway.lovable.dev/firebase_messaging/v1/projects/_/messages:send", {
       method: "POST",
       headers: { Authorization: `Bearer ${lovable}`, "X-Connection-Api-Key": fcm, "Content-Type": "application/json" },
-      body: JSON.stringify({ message: { token: attemptedToken, notification: { title: "Mr B Chess", body: translate(p.lang, key, senderParams) }, data: pushStrings(job.data), apns: { payload: { aps: { sound: "default" } } } } }),
+      body: JSON.stringify({ message: { token: attemptedToken, notification: { title: "Mr B Chess", body: translate(p.lang, text.key as Key, text.params) }, data: pushStrings(job.data), apns: { payload: { aps: { sound: "default" } } } } }),
       signal: AbortSignal.timeout(10_000),
     }).catch(() => null);
     if (res?.ok) { await settle(true); continue; }

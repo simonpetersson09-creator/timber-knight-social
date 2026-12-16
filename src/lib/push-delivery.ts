@@ -34,3 +34,15 @@ export function pushSenderName(name: string, playerWord: string): string {
   const match = /^#(\d+)$/.exec(name);
   return match ? playerWord.replace("{n}", String(anonDigits(Number(match[1])))) : name;
 }
+
+/** Events the open app already shows in full: an active player never gets them later as stale news. */
+const LIVE_ONLY_PUSH = new Set(["pushDrawOffer", "pushGameWon", "pushGameLost", "pushGameDraw"]);
+export function dropsWhenActive(messageKey: string): boolean {
+  return LIVE_ONLY_PUSH.has(messageKey);
+}
+
+/** A draw offer reuses the in-game wording ("{side} offers a draw") with the sender as the side. */
+export function pushText(messageKey: string, params: Record<string, string>): { key: string; params: Record<string, string> } {
+  if (messageKey === "pushDrawOffer") return { key: "drawOffer", params: { ...params, side: params["name"] ?? "" } };
+  return { key: messageKey, params };
+}
