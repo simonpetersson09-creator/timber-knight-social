@@ -533,7 +533,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
   const card = (pid: string | null | undefined, c: "w" | "b") => {
     const p = pid ? players[pid] : null;
     return (
-      <GamePlayerCard name={p ? `${displayName(p)}${p.country ? ` ${flagOf(p.country)}` : ""}` : "…"} avatar={p?.avatar} color={c} rating={p ? formatRating(p.rating, p.rated_games) : undefined}
+      <GamePlayerCard name={p ? `${p.country ? `${flagOf(p.country)} ` : ""}${displayName(p)}` : "…"} avatar={p?.avatar} color={c} rating={p ? formatRating(p.rating, p.rated_games) : undefined}
         active={g.status === "active" && turn === c ? (c === myColor ? "you" : "opp") : undefined}
         {...(p ? (() => { const on = pid === me || isOnline(p.last_seen, now); return { online: on, onlineLabel: t(on ? "online" : "offline") }; })() : {})} />
     );
