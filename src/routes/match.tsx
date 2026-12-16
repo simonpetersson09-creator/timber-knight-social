@@ -566,7 +566,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
         <span className="brand-wordmark text-2xl">Mr B Chess</span>
         <button className="action-ghost flex size-11 items-center justify-center rounded-full" aria-label={t("quickChat")} disabled={g.status !== "active" || actionPending} onClick={() => setAsk("chat")}><MessageCircle className="size-5" /></button>
       </header>
-      <div className="play-col relative">
+      <div className="play-col">
         <div className="player-top">
           <div className="player-profile-line">{card(oppId, myColor === "w" ? "b" : "w")}{clock(myColor === "w" ? "b" : "w")}</div><div className="relative"><CapturedPieces game={boardGame} mine={myColor === "w" ? "b" : "w"} />{turnLabel(myColor === "w" ? "b" : "w")}</div>
         </div>
@@ -577,9 +577,8 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
       </div>
       <div className="play-side">
         <MoveHistory game={game} reviewPly={reviewPly} onReview={setReviewPly} />
-        {g.status === "active" && game.inCheck() && <div className="game-status">{t("check")}</div>}
         {g.draw_offer && g.draw_offer !== myColor && g.status === "active" && (
-          <div className="panel flex flex-col gap-2 p-3 text-center">
+          <div className="panel draw-offer-panel flex flex-col gap-2 p-3 text-center">
             <p className="font-semibold">{t("drawOffer", { side: opp ? displayName(opp) : "" })}</p>
             <div className="flex gap-2">
               <button className="action-btn action-ghost !h-11" disabled={actionPending} onClick={() => void act("declineDraw")}>{t("decline")}</button>

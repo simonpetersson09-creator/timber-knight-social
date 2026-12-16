@@ -50,7 +50,6 @@ use the editor.
 - Stockfish runs in a Worker: retry once with identical position/settings, never on cancellation; persistent failure pauses play and clocks until explicit retry, never local fallback. Beginner and Medium use full-strength MultiPV and pick among near-best moves (pickCandidate maxLoss); only Beginner may fall back to local minimax.
 - Android uses `com.mrb.chess` in Capacitor, Gradle, MainActivity and its Firebase client; the existing iOS Xcode project and GoogleService-Info.plist retain `se.shiningdays.mrbchess`, so platform-specific Firebase configuration stays distinct.
 - Short game viewports use normal-flow profiles, trays, board and actions instead of absolute viewport-height budgeting, so scrolling preserves usable board dimensions.
-- Online games use normal-flow profiles and board at all heights so persistent turn information cannot overlap the header or controls.
 - Root error and not-found boundaries resolve browser language only after hydration, so SSR and initial client rendering share a safe fallback.
 - Online notifications are enqueued by database triggers into the service-only push_outbox with unique event keys, bounded retries and token-conditional invalidation, so each game commit and its outbox insert stay atomic.
 - Local saved games are validated before use and clock state uses persisted epoch anchors with idempotent lifecycle checkpoints; no progression or unlock state remains.

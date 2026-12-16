@@ -1,1 +1,1 @@
-- Online games keep profiles, board and actions in normal flow with scrolling when needed; chat appears only in transient popups so messages never resize the layout.
+- Online and computer games share one `.play-layout` (no online-specific positioning); chat, check and draw offers appear as overlays or transient popups so nothing resizes or moves the layout.
