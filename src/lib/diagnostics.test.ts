@@ -29,4 +29,11 @@ describe("diagnostic privacy", () => {
     expect(diagnosticError({ message: "failed", secret: "test-secret" })).toBe("failed");
     expect(diagnosticError({ secret: "test-secret" })).not.toContain("test-secret");
   });
+  it("keeps the error message when the stack omits it, as on iOS", () => {
+    const error = new Error("Load failed");
+    error.stack = "load@https://example.com/app.js:1:2";
+    expect(diagnosticError(error)).toBe("Error: Load failed\nload@https://example.com/app.js:1:2");
+    const chromium = new Error("boom");
+    expect(diagnosticError(chromium).match(/boom/g)?.length).toBe(1);
+  });
 });

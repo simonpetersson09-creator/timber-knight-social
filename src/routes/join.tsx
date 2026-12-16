@@ -8,7 +8,7 @@ import { getCred, loadMe } from "@/lib/identity";
 import { isNative, isPreviewHost } from "@/lib/native";
 import { joinGame } from "@/lib/online.functions";
 import { askPushOnFirstOnline } from "@/lib/push";
-import { report } from "@/lib/report";
+import { report, reportError } from "@/lib/report";
 
 export const Route = createFileRoute("/join")({
   validateSearch: z.object({ code: z.string().optional() }),
@@ -29,7 +29,7 @@ function Join() {
   const { code } = Route.useSearch();
   const { t } = useI18n();
   const navigate = useNavigate();
-  const [state, setState] = useState<"web" | "joining" | "not_found" | "expired" | null>(null);
+  const [state, setState] = useState<"web" | "joining" | "not_found" | "expired" | "failed" | null>(null);
   useEffect(() => {
     if (!isNative() && !isPreviewHost()) { setState("web"); return; }
     if (!code) { setState("not_found"); return; }
@@ -38,7 +38,7 @@ function Join() {
     loadMe().then(() => joinGame({ data: { ...getCred(), code } })).then((r) => {
       if (r.result === "ok") { report("play", "online_room_joined", r.id); void navigate({ to: "/match", search: { id: r.id }, replace: true }); }
       else setState(r.result);
-    }).catch(() => setState("not_found"));
+    }).catch((error: unknown) => { reportError("join_link_failed", error); setState("failed"); });
   }, [code, navigate]);
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-5 px-6 text-center">
@@ -46,7 +46,7 @@ function Join() {
       <h1 className="brand-wordmark text-4xl">Mr B Chess</h1>
       {state === "web" && (<><p className="max-w-xs">{t("joinWeb")}</p>{code && <div className="friend-code">{code}</div>}<StoreButtons /></>)}
       {state === "joining" && <p>{t("searching")}</p>}
-      {(state === "not_found" || state === "expired") && (<><p>{state === "expired" ? t("expired") : t("notFound")}</p><button className="action-btn action-gold max-w-xs" onClick={() => navigate({ to: "/" })}>{t("home")}</button></>)}
+      {(state === "not_found" || state === "expired" || state === "failed") && (<><p>{state === "expired" ? t("expired") : state === "failed" ? t("error") : t("notFound")}</p><button className="action-btn action-gold max-w-xs" onClick={() => navigate({ to: "/" })}>{t("home")}</button></>)}
     </main>
   );
 }

@@ -554,7 +554,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
     return <div role="status" aria-live="polite" className="tray-turn" data-owner={c} data-mine={c === myColor}><span>{t("nameTurn", { name: p ? displayName(p) : "…" })}</span></div>;
   };
   const myDrawOffers = myColor === "w" ? g.draw_offers_w : g.draw_offers_b;
-  const reasonText = g.end_reason === "resign" ? t("resignNoStats") : g.end_reason === "timeout" && g.result !== "d" ? t("inactiveLoss") : g.end_reason === "checkmate" ? t("checkmate") : t("draw");
+  const reasonText = g.end_reason === "resign" ? "" : g.end_reason === "timeout" && g.result !== "d" ? t("inactiveLoss") : g.end_reason === "checkmate" ? t("checkmate") : t("draw");
   const status = g.status === "finished" ? title : game.inCheck() ? t("check") : myTurn ? t("yourTurn") : t("opponentTurn");
   const boardGame = gameAtPly(game, reviewPly);
   const reviewing = reviewPly !== null;
@@ -621,8 +621,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
         </div>
       </Modal>
       <Modal open={ask === "resign"} title={t("resign")} onClose={() => setAsk(null)}>
-        <p className="mb-2 text-center font-semibold">{t("confirmResign")}</p>
-        <p className="mb-4 text-center text-xs text-muted-foreground">{t("resignNoStats")}</p>
+        <p className="mb-4 text-center font-semibold">{t("confirmResign")}</p>
         <div className="flex gap-2">
           <button className="action-btn action-ghost" onClick={() => setAsk(null)}>{t("cancel")}</button>
           <button className="action-btn action-gold" disabled={actionPending} onClick={() => void act("resign")}>{t("resign")}</button>
@@ -638,7 +637,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
         <div className="space-y-4 text-center">
           <Piece color={g.result === "d" ? "w" : (g.result as "w" | "b")} type="k" className="mx-auto size-20" />
           <h2 className="brand-wordmark text-3xl">{title}</h2>
-          <p className="text-muted-foreground">{reasonText}</p>
+          {reasonText && <p className="text-muted-foreground">{reasonText}</p>}
           {typeof d?.ratingDelta === "number" && meP && <p className="font-semibold tabular-nums">{t("rating")}: {Math.round(meP.rating) - d.ratingDelta} <span className={d.ratingDelta >= 0 ? "text-primary" : "text-destructive"}>{formatDelta(d.ratingDelta)}</span> → {formatRating(meP.rating, meP.rated_games)}</p>}
           {d?.rematchOffer && <p className="rematch-offer">{t("rematchWants", { name: opp ? displayName(opp) : t("opponent") })}</p>}
           {oppId && <button className="action-btn action-gold" disabled={rematching || leavingHome} onClick={() => void rematch()}>{rematching ? <Loader2 className="size-4 animate-spin" /> : <RotateCcw className="size-4" />}{t("rematch")}</button>}

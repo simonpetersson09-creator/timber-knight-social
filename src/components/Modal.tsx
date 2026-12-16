@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useRef, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { useBackHandler } from "@/lib/back-handler";
+import { useI18n } from "@/lib/i18n";
 
 export function Modal({ open, onClose, children, title = "Mr B Chess" }: {
   open: boolean;
@@ -10,6 +11,7 @@ export function Modal({ open, onClose, children, title = "Mr B Chess" }: {
   children: ReactNode;
   title?: string;
 }) {
+  const { t } = useI18n();
   useBackHandler(open && !!onClose, () => onClose?.());
   const wasOpen = useRef(false);
   const returnFocus = useRef<HTMLElement | null>(null);
@@ -50,7 +52,7 @@ export function Modal({ open, onClose, children, title = "Mr B Chess" }: {
                   style={{ position: "relative" }}
                 >
                   {onClose && (
-                    <Dialog.Close aria-label="Stäng" className="absolute right-2 top-2 z-10 grid size-11 place-items-center rounded-full text-muted-foreground hover:text-foreground">
+                    <Dialog.Close aria-label={t("close")} className="absolute right-2 top-2 z-10 grid size-11 place-items-center rounded-full text-muted-foreground hover:text-foreground">
                       <X className="size-5" />
                     </Dialog.Close>
                   )}

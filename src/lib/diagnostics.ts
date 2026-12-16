@@ -30,7 +30,12 @@ export function sanitizeDiagnosticDetail(detail: string): string {
 }
 
 export function diagnosticError(error: unknown): string {
-  if (error instanceof Error) return sanitizeDiagnosticText(error.stack ?? error.message);
+  if (error instanceof Error) {
+    // WebKit (every iOS app) leaves the name and message out of stack, so keep them explicitly.
+    const head = `${error.name}: ${error.message}`;
+    const stack = error.stack ?? "";
+    return sanitizeDiagnosticText(!stack ? head : stack.includes(error.message) ? stack : `${head}\n${stack}`);
+  }
   if (typeof error === "string") return sanitizeDiagnosticText(error);
   if (error && typeof error === "object" && "message" in error && typeof error.message === "string") return sanitizeDiagnosticText(error.message);
   return "Operation failed";
