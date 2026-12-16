@@ -115,6 +115,7 @@ function OnlineStarter({ spec, onCreated }: { spec: string; onCreated: (gameId: 
     const [kind, arg = ""] = spec.split(/:(.*)/s) as [string, string?];
     const leave = (key: Key) => { if (!alive) return; toast.error(t(key)); if (window.history.length > 1) window.history.back(); else void navigate({ to: "/", replace: true }); };
     const pending = startOnce.current(async () => {
+        await loadMe();
         let gameId: string;
         if (kind === "invite") { gameId = (await inviteFriend({ data: { ...getCred(), friend: arg } })).id; report("play", "online_room_created", gameId); }
         else if (kind === "lobby") { gameId = (await createLobby({ data: getCred() })).id; report("play", "online_room_created", gameId); }
@@ -148,7 +149,7 @@ function QuickStarter({ cancelled, onCreated }: { cancelled: { current: boolean 
     let alive = true;
     void (async () => {
       try {
-        const result = await startOnce.current(() => quickMatch({ data: getCred() }));
+        const result = await startOnce.current(async () => { await loadMe(); return quickMatch({ data: getCred() }); });
         if (cancelled.current) {
           void abandonQuickMatch({ data: { ...getCred(), gameId: result.id } }).catch((error: unknown) => reportError("quick_cleanup_failed", error));
           return;
@@ -225,6 +226,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
     const ticket = readGuard.begin();
     if (ticket === null) return;
     try {
+      await loadMe(); // a notification can open this page before the saved identity is restored
       const r = await getOnlineGame({ data: { ...getCred(), gameId: id, after: lastChat.current } });
       if (!readGuard.accepts(ticket)) return;
       if (r.game.kind === "quick" && r.game.status === "waiting" && r.game.host === r.me) {
