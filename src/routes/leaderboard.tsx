@@ -1,7 +1,7 @@
 import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { LeaderboardName } from "@/components/LeaderboardName";
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
 import { useMe } from "@/hooks/use-me";
 import { usePageCache } from "@/hooks/use-page-cache";
@@ -12,6 +12,7 @@ import { toast } from "sonner";
 import { flagOf } from "@/lib/profile";
 import { reportError } from "@/lib/report";
 import { formatRating } from "@/lib/rating";
+import { visibleLeaderboardRows } from "@/lib/leaderboard-display";
 
 export const Route = createFileRoute("/leaderboard")({
   head: () => ({
@@ -110,16 +111,20 @@ function Leaderboard() {
 
 function Board({ title, sub, rows, me, empty, ranking = false }: { title: string; sub: string; rows: Row[] | undefined; me: string | undefined; empty: string; ranking?: boolean }) {
   const { t } = useI18n();
+  const [expanded, setExpanded] = useState(false);
+  const visible = rows ? visibleLeaderboardRows(rows, me, expanded) : [];
   return (
-    <section className="flex flex-col gap-1">
+    <section className="flex flex-col gap-1" aria-label={title}>
       <p className="lb-section-title">{title}</p>
       <p className="lb-sub">{sub}</p>
       <div className="lb-card">
         {rows === undefined && Array.from({ length: 3 }, (_, i) => <div key={i} className="lb-row lb-row-loading" aria-hidden="true"><span className="loading-line w-full" /></div>)}
         {rows?.length === 0 && <div className="lb-row"><span className="text-xs text-muted-foreground">{empty}</span></div>}
-        {rows?.map((r, i) => (
-          <div key={r.player} className="lb-row" data-me={r.player === me}>
-            <span className="lb-rank" data-top={i < 3}>{i + 1}</span>
+        {visible.map(({ row: r, rank }, i) => (
+          <Fragment key={r.player}>
+          {!expanded && rank > 5 && i === 5 && <div className="border-t border-dashed border-border" aria-hidden="true" />}
+          <div className="lb-row" data-me={r.player === me}>
+            <span className="lb-rank" data-top={rank <= 3}>{rank}</span>
             <span className="lb-avatar friend-avatar"><PlayerAvatar avatar={r.avatar} /></span>
             <div className="lb-name py-1">
               <LeaderboardName player={r.player} me={me} name={r.name} country={r.country} playerNumber={Number(r.player_number)} />
@@ -127,8 +132,12 @@ function Board({ title, sub, rows, me, empty, ranking = false }: { title: string
             </div>
             <span className="lb-value">{Number(r.score)}</span>
           </div>
+          </Fragment>
         ))}
       </div>
+      {rows && rows.length > 5 && <button type="button" aria-expanded={expanded} onClick={() => setExpanded(value => !value)} className="min-h-11 rounded-md border border-border px-3 text-xs text-primary">
+        {expanded ? t("showLess") : t("showAllPlayers", { n: rows.length })}
+      </button>}
     </section>
   );
 }

@@ -1,3 +1,7 @@
+## Kompakta topplistor
+- [x] Visa fem första plus egen rad med korrekt placering; öppna/stäng varje lista separat
+- [x] 48 riktade tester godkända; samtliga tre listor provade med 20 exempelrader, 40 språk kompletterade
+
 ## Topplistor – 20 platser och ny ordning
 - [x] Alla tre listor begränsade till 20; gränsen provad med 25 kandidater i ett sparat läsprov
 - [x] Månadens flitigaste, Land, Världen; egen statistik kvar ovanför, ordningen provad i telefonstorlek
