@@ -1,4 +1,5 @@
 import { PlayerAvatar } from "@/components/PlayerAvatar";
+import { LeaderboardName } from "@/components/LeaderboardName";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
@@ -8,7 +9,7 @@ import { useI18n } from "@/lib/i18n";
 import { readLeaderboardLists, type LeaderboardLists, type LeaderboardRow } from "@/lib/leaderboard-lists";
 import { getStats, statsForMode, STATS_CHANGED, type Stats } from "@/lib/storage";
 import { toast } from "sonner";
-import { displayName, flagOf } from "@/lib/profile";
+import { flagOf } from "@/lib/profile";
 import { reportError } from "@/lib/report";
 import { formatRating } from "@/lib/rating";
 
@@ -121,7 +122,7 @@ function Board({ title, sub, rows, me, empty, ranking = false }: { title: string
             <span className="lb-rank" data-top={i < 3}>{i + 1}</span>
             <span className="lb-avatar friend-avatar"><PlayerAvatar avatar={r.avatar} /></span>
             <div className="lb-name py-1">
-              <div className="truncate">{r.country && `${flagOf(r.country)} `}{displayName({ name: r.name, player_number: Number(r.player_number) })}</div>
+              <LeaderboardName player={r.player} me={me} name={r.name} country={r.country} playerNumber={Number(r.player_number)} />
               <div className="truncate text-[10px] text-muted-foreground">{ranking ? `${t("played")} · ${Number(r.played)}` : `${t("rating")} · ${r.rating == null ? "—" : formatRating(r.rating, null)}`}</div>
             </div>
             <span className="lb-value">{Number(r.score)}</span>
