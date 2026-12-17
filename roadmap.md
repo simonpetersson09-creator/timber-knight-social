@@ -1,3 +1,7 @@
+## Bestående rating
+- [x] Ta bort ratingvalet; ignorera äldre ratingnollställningar och skydda ratingen även i Lovable Cloud utan historisk omräkning
+- [x] 79 tester godkända; telefonprov av resultat, månad och misslyckande; äldre reset och normal ratingändring verifierade med isolerade migrationstester
+
 ## Flaggor och kolumner i topplistor
 - [x] Byt profilbild mot flagga och visa Namn, Spelade och Rating med båda siffrorna i orange
 - [x] Fyllda exempel på 320/393 px, svenska/engelska/tyska/japanska och öppna/stäng verifierade; 89 tester godkända och bygge OK
@@ -7,7 +11,7 @@
 - [x] 48 riktade tester godkända; periodtexter och bredd verifierade i telefonstorlek, bygge OK
 
 ## Tydligare nollställning
-- [x] Välj resultat, rating och Månadens flitigaste var för sig; provat i telefonstorlek och kontrollerat i databasen
+- [x] Välj egna resultat och Månadens flitigaste var för sig; rating är nu bestående
 - [x] Förklara ratingen bättre – avböjt av användaren 17 dec; ratingen lämnas som den är
 
 ## Kompakta topplistor

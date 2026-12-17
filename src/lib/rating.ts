@@ -5,10 +5,9 @@ export const START_RATING = 1500;
 export const PROVISIONAL_GAMES = 10;
 export const START_RD = 150;
 
-/** What "Nollställ statistik" changes on the server: only the parts the player ticked. Match history is always kept. */
-export function serverResetPatch(choice: { rating: boolean; month: boolean }, now: Date) {
+/** Rating is permanent. Accept the legacy rating flag but never write rating fields. */
+export function serverResetPatch(choice: { rating?: boolean; month: boolean }, now: Date) {
   return {
-    ...(choice.rating ? { rating: START_RATING, rating_rd: START_RD, rated_games: 0 } : {}),
     ...(choice.month ? { month_stats_since: now.toISOString() } : {}),
   };
 }

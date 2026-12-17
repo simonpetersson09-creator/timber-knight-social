@@ -187,13 +187,12 @@ export const rateComputerGame = createServerFn({ method: "POST" })
     return { rating: row.rating, delta: row.delta, games: row.games };
   });
 
-// Settings "reset statistics": the player picks rating and/or this month's activity; match history is kept.
-// Older bundled apps send only credentials, which keeps their rating-only reset.
+// Keep the endpoint and legacy rating flag for installed apps, but rating can no longer be reset.
 export const resetMyRating = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => Cred.extend({ rating: z.boolean().default(true), month: z.boolean().default(false) }).parse(d))
+  .inputValidator((d: unknown) => Cred.extend({ rating: z.boolean().default(false), month: z.boolean().default(false) }).parse(d))
   .handler(async ({ data }) => {
     const { a, me } = await auth(data);
-    const patch = serverResetPatch({ rating: data.rating ?? true, month: data.month ?? false }, new Date());
+    const patch = serverResetPatch({ month: data.month }, new Date());
     if (!Object.keys(patch).length) return { ok: true };
     const { error } = await a.from("players").update(patch).eq("id", me);
     if (error) throw new Error("reset_rating_failed");

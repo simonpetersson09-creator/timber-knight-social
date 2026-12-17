@@ -51,13 +51,19 @@ test("new player losing to an equal opponent drops clearly less than 100", () =>
 
 describe("choosing what to reset", () => {
   const now = new Date("2026-12-17T21:00:00.000Z");
-  it("restarts only the rating at 1500", () => {
-    expect(serverResetPatch({ rating: true, month: false }, now)).toEqual({ rating: 1500, rating_rd: 150, rated_games: 0 });
+  it("never resets rating even when a legacy app requests it", () => {
+    expect(serverResetPatch({ rating: true, month: false }, now)).toEqual({});
   });
   it("restarts only this month's activity from now", () => {
     expect(serverResetPatch({ rating: false, month: true }, now)).toEqual({ month_stats_since: "2026-12-17T21:00:00.000Z" });
   });
   it("changes nothing on the server when neither is chosen", () => {
     expect(serverResetPatch({ rating: false, month: false }, now)).toEqual({});
+  });
+  it("resets the month without resetting rating when both legacy flags are set", () => {
+    expect(serverResetPatch({ rating: true, month: true }, now)).toEqual({ month_stats_since: "2026-12-17T21:00:00.000Z" });
+  });
+  it("does not require a rating choice from updated apps", () => {
+    expect(serverResetPatch({ month: true }, now)).toEqual({ month_stats_since: "2026-12-17T21:00:00.000Z" });
   });
 });

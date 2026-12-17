@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { formatRating, START_RATING } from "@/lib/rating";
+import { formatRating } from "@/lib/rating";
 import { useEffect, useRef, useState } from "react";
 import { Camera, User, Globe, ChevronRight, Vibrate, Bell, BellRing, Gamepad2, ShieldCheck, Trash2, Check, BookOpen } from "lucide-react";
 import { toast } from "sonner";
@@ -39,7 +39,7 @@ function SettingsPage() {
   const [s, setS] = useState<Settings | null>(null);
   const [langOpen, setLangOpen] = useState(false);
   const [confirm, setConfirm] = useState(false);
-  const [resetPick, setResetPick] = useState({ results: true, rating: true, month: true });
+  const [resetPick, setResetPick] = useState({ results: true, month: true });
   const [resetting, setResetting] = useState(false);
   const [wipe, setWipe] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -119,11 +119,11 @@ function SettingsPage() {
     finally { setBusy(false); }
   }
   const notificationRows = [["notify", Bell, "notifications"], ["notify_turn", Bell, "yourTurn"], ["notify_reminders", BellRing, "moveReminders"], ["notify_play", Gamepad2, "playReminders"]] as const;
-  // The server parts go first: local results are only cleared once rating and month activity really were reset.
+  // Clear local results only after the chosen month reset succeeds. Rating always remains intact.
   const resetChosen = async () => {
     setResetting(true);
     try {
-      if (resetPick.rating || resetPick.month) await resetMyRating({ data: { ...getCred(), rating: resetPick.rating, month: resetPick.month } });
+      if (resetPick.month) await resetMyRating({ data: { ...getCred(), month: true } });
     } catch (e) { reportError("reset_rating_failed", e); toast.error(t("error")); setResetting(false); return; }
     if (resetPick.results) { resetStats(); setStats(getStats()); }
     setResetting(false); setConfirm(false); reload(); toast.success(t("resetStats"));
@@ -175,7 +175,6 @@ function SettingsPage() {
       <div className="settings-rows mb-4">
         {([
           ["results", t("onlineStats"), `${[t("played"), t("wins"), t("losses"), t("draws"), t("streak")].join(", ")} → 0`],
-          ["rating", t("rating"), `${me ? formatRating(me.rating, me.rated_games) : "…"} → ${START_RATING}`],
           ["month", t("monthActive"), `${t("played")} → 0`],
         ] as const).map(([key, label, effect]) => (
           <label key={key} className="settings-row">
@@ -186,7 +185,7 @@ function SettingsPage() {
       </div>
       <div className="flex gap-2">
         <Button variant="ghost" className="action-btn action-ghost" disabled={resetting} onClick={() => setConfirm(false)}>{t("cancel")}</Button>
-        <Button className="action-btn action-gold" disabled={resetting || !(resetPick.results || resetPick.rating || resetPick.month)} onClick={() => void resetChosen()}>{resetting ? "…" : t("resetStats")}</Button>
+        <Button className="action-btn action-gold" disabled={resetting || !(resetPick.results || resetPick.month)} onClick={() => void resetChosen()}>{resetting ? "…" : t("resetStats")}</Button>
       </div>
     </Modal>
     <Modal open={wipe} title={t("deleteMyData")} onClose={() => { if (!busy) setWipe(false); }}><p className="mb-4 text-center font-semibold">{t("confirmDeleteData")}</p><div className="flex gap-2"><Button variant="ghost" className="action-btn action-ghost" disabled={busy} onClick={() => setWipe(false)}>{t("cancel")}</Button><Button className="action-btn action-gold" disabled={busy} onClick={() => void eraseAll()}>{busy ? "…" : t("delete")}</Button></div></Modal>
