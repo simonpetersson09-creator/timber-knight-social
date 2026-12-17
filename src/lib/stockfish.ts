@@ -45,6 +45,30 @@ export function parseInfo(line: string): { idx: number; cand: Candidate } | null
 let worker: Worker | null = null;
 let ready: Promise<Worker> | null = null;
 
+/** Set once the device proves it cannot run the engine; it never recovers within a session. */
+let unsupported = false;
+/** Start failures already reported for the current game, so retries per move do not flood the log. */
+const reportedBootFailures = new Set<string>();
+
+/** The engine is WebAssembly-only; some devices (e.g. iOS Lockdown Mode) remove it entirely. */
+export function engineSupported(): boolean {
+  return !unsupported && typeof Worker !== "undefined" && typeof WebAssembly === "object";
+}
+
+function bootFailureText(reason: unknown): string {
+  if (reason instanceof Error) return reason.message;
+  if (typeof reason === "string") return reason;
+  const message = (reason as { message?: unknown } | null)?.message;
+  return typeof message === "string" && message ? message : "stockfish unavailable";
+}
+
+function reportBootFailure(name: string, reason: unknown) {
+  const key = `${name}:${bootFailureText(reason)}`;
+  if (reportedBootFailures.has(key)) return;
+  reportedBootFailures.add(key);
+  reportError(name, reason);
+}
+
 function discard(w: Worker) {
   w.onmessage = null;
   w.onerror = null;
@@ -55,6 +79,11 @@ function discard(w: Worker) {
 
 function boot(): Promise<Worker> {
   if (ready) return ready;
+  if (!engineSupported()) {
+    unsupported = true;
+    reportBootFailure("computer_engine_unsupported", "WebAssembly unavailable");
+    return Promise.reject(new Error("stockfish unsupported"));
+  }
   const promise = new Promise<Worker>((resolve, reject) => {
     const w = new Worker(`/engine/stockfish.js#${encodeURIComponent(location.origin + wasm.url)}`);
     let settled = false;
@@ -63,7 +92,10 @@ function boot(): Promise<Worker> {
       settled = true;
       clearTimeout(timer);
       discard(w);
-      reportError("computer_engine_boot_failed", reason);
+      // Handled here; stops the same worker error surfacing again as an uncaught app error.
+      (reason as { preventDefault?: () => void } | null)?.preventDefault?.();
+      if (/WebAssembly/i.test(bootFailureText(reason))) unsupported = true;
+      reportBootFailure("computer_engine_boot_failed", reason);
       reject(reason instanceof Error ? reason : new Error("stockfish unavailable"));
     };
     const timer = setTimeout(() => fail(new Error("stockfish timeout")), 15000);
@@ -87,7 +119,10 @@ function boot(): Promise<Worker> {
 }
 
 /** Warm the engine early so the first computer move isn't delayed. */
-export function preloadStockfish() { if (typeof Worker !== "undefined") boot().catch(() => {}); }
+export function preloadStockfish() {
+  reportedBootFailures.clear();
+  if (typeof Worker !== "undefined") boot().catch(() => {});
+}
 
 let queue: Promise<unknown> = Promise.resolve();
 let generation = 0;
@@ -115,7 +150,7 @@ export async function computerMove(game: Chess, level: Level): Promise<{ from: s
     return move ? { from: move.from, to: move.to, ...(move.promotion ? { promotion: move.promotion } : {}) } : null;
   };
   // Beginner is unrated-strength-sensitive enough to fall back to the safe local engine.
-  if (level === "beginner" && typeof Worker === "undefined") return local();
+  if (level === "beginner" && !engineSupported()) return local();
   const uci = await stockfishMove(game, level);
   if (!uci && level === "beginner") return local();
   if (!uci) return null;
@@ -188,6 +223,7 @@ export function stockfishMove(position: string | Chess, level: Level): Promise<s
   const run = queue.then(async () => {
     for (let tries = 0; tries < 2; tries++) {
       if (requestGeneration !== generation) return null;
+      if (tries > 0 && unsupported) return null;
       try {
         const move = await attempt();
         if (requestGeneration !== generation) return null;

@@ -213,6 +213,56 @@ describe("computer levels", () => {
 });
 
 import { pickCandidate, parseInfo } from "./stockfish";
+describe("device without engine support", () => {
+  class BrokenWorker {
+    static instances = 0;
+    onmessage: ((event: { data: string }) => void) | null = null;
+    onerror: ((event: unknown) => void) | null = null;
+    constructor(_url: string) { BrokenWorker.instances++; }
+    postMessage(message: string) {
+      if (message === "isready") queueMicrotask(() => this.onerror?.({ message: "ReferenceError: Can't find variable: WebAssembly", preventDefault: prevented }));
+    }
+    terminate() {}
+  }
+  const prevented = vi.fn();
+  const load = async () => { vi.resetModules(); return import("./stockfish"); };
+
+  it("stops starting the engine after the first WebAssembly failure and reports it once per game", async () => {
+    telemetry.error.mockClear(); prevented.mockClear(); BrokenWorker.instances = 0;
+    vi.stubGlobal("Worker", BrokenWorker);
+    try {
+      const sf = await load();
+      const game = new Chess(); game.move("e4");
+      for (let i = 0; i < 3; i++) expect(await sf.computerMove(game, "beginner")).not.toBeNull();
+      expect(BrokenWorker.instances).toBe(1);
+      expect(prevented).toHaveBeenCalledTimes(1);
+      expect(sf.engineSupported()).toBe(false);
+      expect(telemetry.error.mock.calls.filter((c) => c[0] === "computer_engine_boot_failed")).toHaveLength(1);
+      await expect(sf.computerMove(game, "medium")).resolves.toBeNull();
+      expect(BrokenWorker.instances).toBe(1);
+      expect(telemetry.error.mock.calls.filter((c) => c[0] === "computer_engine_unsupported")).toHaveLength(1);
+      sf.preloadStockfish();
+      await sf.computerMove(game, "medium");
+      expect(telemetry.error.mock.calls.filter((c) => c[0] === "computer_engine_unsupported")).toHaveLength(2);
+      expect(BrokenWorker.instances).toBe(1);
+    } finally { vi.unstubAllGlobals(); }
+  });
+  it("never creates a worker when WebAssembly is missing", async () => {
+    telemetry.error.mockClear(); BrokenWorker.instances = 0;
+    vi.stubGlobal("Worker", BrokenWorker);
+    vi.stubGlobal("WebAssembly", undefined);
+    try {
+      const sf = await load();
+      const game = new Chess(); game.move("e4");
+      expect(await sf.computerMove(game, "beginner")).not.toBeNull();
+      await expect(sf.computerMove(game, "hard")).resolves.toBeNull();
+      await expect(sf.computerMove(game, "hard")).resolves.toBeNull();
+      expect(BrokenWorker.instances).toBe(0);
+      expect(telemetry.error.mock.calls.filter((c) => c[0] === "computer_engine_unsupported")).toHaveLength(1);
+    } finally { vi.unstubAllGlobals(); }
+  });
+});
+
 describe("Nybörjare/Medel blunder guard", () => {
   const cands = [{ move: "a", cp: 50 }, { move: "b", cp: 0 }, { move: "c", cp: -400 }];
   it("never picks a move losing more than maxLoss", () => {

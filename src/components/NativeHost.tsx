@@ -47,7 +47,11 @@ export function NativeHost() {
     const heartbeat = setInterval(foreground, 60_000);
     window.addEventListener("online", foreground);
     document.addEventListener("visibilitychange", foreground);
-    const onErr = (e: ErrorEvent) => reportError("app_uncaught_error", e.error ?? `${e.message || "error"}\n${e.filename}:${e.lineno}`);
+    const onErr = (e: ErrorEvent) => {
+      // Engine worker failures are reported once by stockfish.ts, not again as app crashes.
+      if ((e.filename || "").includes("/engine/stockfish.js")) return;
+      reportError("app_uncaught_error", e.error ?? `${e.message || "error"}\n${e.filename}:${e.lineno}`);
+    };
     const onRej = (e: PromiseRejectionEvent) => reportError("app_unhandled_rejection", e.reason);
     window.addEventListener("error", onErr);
     window.addEventListener("unhandledrejection", onRej);
