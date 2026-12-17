@@ -1,4 +1,3 @@
-import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { LeaderboardName } from "@/components/LeaderboardName";
 import { createFileRoute } from "@tanstack/react-router";
 import { Fragment, useEffect, useState } from "react";
@@ -115,22 +114,29 @@ function Board({ title, sub, rows, me, empty, ranking = false }: { title: string
   const visible = rows ? visibleLeaderboardRows(rows, me, expanded) : [];
   return (
     <section className="flex flex-col gap-1" aria-label={title}>
-      <p className="lb-section-title">{title}</p>
+      <h2 className="lb-section-title">{title}</h2>
       <p className="lb-sub">{sub}</p>
-      <div className="lb-card">
+      <div className="lb-card" role="table" aria-label={title}>
+        <div className="lb-columns lb-column-head" role="row">
+          <span role="columnheader" aria-label="#">#</span>
+          <span role="columnheader" aria-label={t("country")} />
+          <span role="columnheader">{t("name")}</span>
+          <span role="columnheader" className="text-right">{t("played")}</span>
+          <span role="columnheader" className="text-right">{t("rating")}</span>
+        </div>
         {rows === undefined && Array.from({ length: 3 }, (_, i) => <div key={i} className="lb-row lb-row-loading" aria-hidden="true"><span className="loading-line w-full" /></div>)}
         {rows?.length === 0 && <div className="lb-row"><span className="text-xs text-muted-foreground">{empty}</span></div>}
         {visible.map(({ row: r, rank }, i) => (
           <Fragment key={r.player}>
           {!expanded && rank > 5 && i === 5 && <div className="border-t border-dashed border-border" aria-hidden="true" />}
-          <div className="lb-row" data-me={r.player === me}>
-            <span className="lb-rank" data-top={rank <= 3}>{rank}</span>
-            <span className="lb-avatar friend-avatar"><PlayerAvatar avatar={r.avatar} /></span>
-            <div className="lb-name py-1">
-              <LeaderboardName player={r.player} me={me} name={r.name} country={r.country} playerNumber={Number(r.player_number)} />
-              <div className="truncate text-[10px] text-muted-foreground">{ranking ? `${t("played")} · ${Number(r.played)} · ${t("allTime")}` : `${t("rating")} · ${r.rating == null ? "—" : formatRating(r.rating, null)}`}</div>
+          <div className="lb-row lb-columns" data-me={r.player === me} role="row">
+            <span className="lb-rank" data-top={rank <= 3} role="cell">{rank}</span>
+            <span className="lb-flag" role="cell" aria-label={r.country ?? t("noCountry")}>{r.country ? flagOf(r.country) : "🌐"}</span>
+            <div className="lb-name py-1" role="cell">
+              <LeaderboardName player={r.player} me={me} name={r.name} country={r.country} playerNumber={Number(r.player_number)} showCountry={false} />
             </div>
-            <span className="lb-value">{Number(r.score)}</span>
+            <span className="lb-value text-right" role="cell">{Number(ranking ? r.played : r.score)}</span>
+            <span className="lb-value text-right" role="cell">{ranking ? Number(r.score) : r.rating == null ? "—" : formatRating(r.rating, null)}</span>
           </div>
           </Fragment>
         ))}

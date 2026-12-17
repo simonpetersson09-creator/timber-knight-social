@@ -1,3 +1,7 @@
+## Flaggor och kolumner i topplistor
+- [x] Byt profilbild mot flagga och visa Namn, Spelade och Rating med båda siffrorna i orange
+- [x] Fyllda exempel på 320/393 px, svenska/engelska/tyska/japanska och öppna/stäng verifierade; 89 tester godkända och bygge OK
+
 ## Tydliga statistikperioder
 - [x] Ange Alla tider på Hem, egen statistik, Land, Världen och Era möten; månadens lista behåller sin månadsangivelse
 - [x] 48 riktade tester godkända; periodtexter och bredd verifierade i telefonstorlek, bygge OK

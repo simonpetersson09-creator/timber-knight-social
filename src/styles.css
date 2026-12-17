@@ -604,7 +604,10 @@ body { overscroll-behavior-y: contain; }
 .lb-value { font-family: var(--font-display); font-weight: 400; font-variant-numeric: tabular-nums; font-size: 14px; color: var(--primary); white-space: nowrap; }
 .lb-rank { width: 20px; flex-shrink: 0; text-align: center; font-weight: 800; font-size: 12px; color: var(--muted-foreground); }
 .lb-rank[data-top="true"] { color: var(--primary); }
-.lb-avatar { width: 24px; height: 24px; font-size: 14px; flex-shrink: 0; border-radius: 9999px; overflow: hidden; }
+.lb-columns { display: grid; grid-template-columns: 20px 24px minmax(0, 1fr) 48px 48px; gap: 6px; align-items: center; padding: 6px 12px; }
+.lb-column-head { font-size: 10px; line-height: 1.3; color: var(--muted-foreground); border-bottom: 1px solid color-mix(in oklab, var(--border) 30%, transparent); }
+.lb-column-head > span { min-width: 0; overflow-wrap: anywhere; }
+.lb-flag { font-size: 20px; line-height: 1; text-align: center; }
 .lb-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 400; font-size: 12px; }
 
 .friend-invite-btn { min-width: 0; flex: 1; min-height: 44px; height: auto; border: 0; border-radius: 8px; padding: 8px 12px; font-size: 12px; font-weight: 400; line-height: 1.3; white-space: normal; overflow-wrap: anywhere; text-align: center; color: var(--ivory);
