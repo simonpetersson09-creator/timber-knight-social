@@ -1,3 +1,7 @@
+## Tydliga statistikperioder
+- [x] Ange Alla tider på Hem, egen statistik, Land, Världen och Era möten; månadens lista behåller sin månadsangivelse
+- [x] 48 riktade tester godkända; periodtexter och bredd verifierade i telefonstorlek, bygge OK
+
 ## Tydligare nollställning
 - [x] Välj resultat, rating och Månadens flitigaste var för sig; provat i telefonstorlek och kontrollerat i databasen
 - [x] Förklara ratingen bättre – avböjt av användaren 17 dec; ratingen lämnas som den är

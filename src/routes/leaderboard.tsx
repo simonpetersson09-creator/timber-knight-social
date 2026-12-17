@@ -103,8 +103,8 @@ function Leaderboard() {
         </div>
       </section>
       <Board title={t("monthActive")} sub={t("gamesThisMonth")} rows={lists?.month} me={me?.id} empty={t("noRanking")} />
-      <Board title={me?.country ? `${flagOf(me.country)} ${t("country")}` : t("country")} sub={t("rating")} ranking rows={!me ? undefined : me.country ? lists?.country : []} me={me?.id} empty={me?.country ? t("noRanking") : t("pickCountry")} />
-      <Board title={t("world")} sub={t("rating")} ranking rows={lists?.world} me={me?.id} empty={t("noRanking")} />
+      <Board title={me?.country ? `${flagOf(me.country)} ${t("country")}` : t("country")} sub={`${t("rating")} · ${t("allTime")}`} ranking rows={!me ? undefined : me.country ? lists?.country : []} me={me?.id} empty={me?.country ? t("noRanking") : t("pickCountry")} />
+      <Board title={t("world")} sub={`${t("rating")} · ${t("allTime")}`} ranking rows={lists?.world} me={me?.id} empty={t("noRanking")} />
     </main>
   );
 }
@@ -128,7 +128,7 @@ function Board({ title, sub, rows, me, empty, ranking = false }: { title: string
             <span className="lb-avatar friend-avatar"><PlayerAvatar avatar={r.avatar} /></span>
             <div className="lb-name py-1">
               <LeaderboardName player={r.player} me={me} name={r.name} country={r.country} playerNumber={Number(r.player_number)} />
-              <div className="truncate text-[10px] text-muted-foreground">{ranking ? `${t("played")} · ${Number(r.played)}` : `${t("rating")} · ${r.rating == null ? "—" : formatRating(r.rating, null)}`}</div>
+              <div className="truncate text-[10px] text-muted-foreground">{ranking ? `${t("played")} · ${Number(r.played)} · ${t("allTime")}` : `${t("rating")} · ${r.rating == null ? "—" : formatRating(r.rating, null)}`}</div>
             </div>
             <span className="lb-value">{Number(r.score)}</span>
           </div>
