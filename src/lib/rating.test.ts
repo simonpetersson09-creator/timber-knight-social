@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { agedRd, COMPUTER_RATINGS, formatDelta, formatRating, glicko } from "./rating";
+import { agedRd, COMPUTER_RATINGS, formatDelta, formatRating, glicko, serverResetPatch } from "./rating";
 
 describe("rating", () => {
   it("new players start at 1500 and rating shows without question mark", () => {
@@ -47,4 +47,17 @@ test("new player losing to an equal opponent drops clearly less than 100", () =>
   const d = glicko(1500, 150, 1500, 50, 0).r - 1500;
   expect(d).toBeLessThan(-20);
   expect(d).toBeGreaterThan(-70);
+});
+
+describe("choosing what to reset", () => {
+  const now = new Date("2026-12-17T21:00:00.000Z");
+  it("restarts only the rating at 1500", () => {
+    expect(serverResetPatch({ rating: true, month: false }, now)).toEqual({ rating: 1500, rating_rd: 150, rated_games: 0 });
+  });
+  it("restarts only this month's activity from now", () => {
+    expect(serverResetPatch({ rating: false, month: true }, now)).toEqual({ month_stats_since: "2026-12-17T21:00:00.000Z" });
+  });
+  it("changes nothing on the server when neither is chosen", () => {
+    expect(serverResetPatch({ rating: false, month: false }, now)).toEqual({});
+  });
 });

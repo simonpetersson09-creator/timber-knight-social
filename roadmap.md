@@ -1,3 +1,7 @@
+## Tydligare nollställning
+- [x] Välj resultat, rating och Månadens flitigaste var för sig; provat i telefonstorlek och kontrollerat i databasen
+- [ ] Förklara ratingen bättre – väntar på användarens val (frågetecknet togs bort 30 nov)
+
 ## Kompakta topplistor
 - [x] Visa fem första plus egen rad med korrekt placering; öppna/stäng varje lista separat
 - [x] 48 riktade tester godkända; samtliga tre listor provade med 20 exempelrader, 40 språk kompletterade

@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { cleanName, friendCode } from "./profile";
-import { COMPUTER_RATINGS } from "./rating";
+import { COMPUTER_RATINGS, serverResetPatch } from "./rating";
 import { sanitizeDiagnosticDetail, sanitizeDiagnosticText } from "./diagnostics";
 import { Cred, PLAYER_COLS as COLS, allMatches, auth, db, deliverPushBatch, enforceAbuseLimit, requestSubject, sha256 as hash, stockholmDay } from "./server/core";
 
@@ -187,12 +187,15 @@ export const rateComputerGame = createServerFn({ method: "POST" })
     return { rating: row.rating, delta: row.delta, games: row.games };
   });
 
-// Settings "reset statistics" also restarts the server rating at the Glicko defaults; match history is kept.
+// Settings "reset statistics": the player picks rating and/or this month's activity; match history is kept.
+// Older bundled apps send only credentials, which keeps their rating-only reset.
 export const resetMyRating = createServerFn({ method: "POST" })
-  .inputValidator((d: unknown) => Cred.parse(d))
+  .inputValidator((d: unknown) => Cred.extend({ rating: z.boolean().default(true), month: z.boolean().default(false) }).parse(d))
   .handler(async ({ data }) => {
     const { a, me } = await auth(data);
-    const { error } = await a.from("players").update({ rating: 1500, rating_rd: 150, rated_games: 0 }).eq("id", me);
+    const patch = serverResetPatch({ rating: data.rating ?? true, month: data.month ?? false }, new Date());
+    if (!Object.keys(patch).length) return { ok: true };
+    const { error } = await a.from("players").update(patch).eq("id", me);
     if (error) throw new Error("reset_rating_failed");
     return { ok: true };
   });

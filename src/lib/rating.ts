@@ -3,6 +3,15 @@ import type { Level } from "./engine";
 
 export const START_RATING = 1500;
 export const PROVISIONAL_GAMES = 10;
+export const START_RD = 150;
+
+/** What "Nollställ statistik" changes on the server: only the parts the player ticked. Match history is always kept. */
+export function serverResetPatch(choice: { rating: boolean; month: boolean }, now: Date) {
+  return {
+    ...(choice.rating ? { rating: START_RATING, rating_rd: START_RD, rated_games: 0 } : {}),
+    ...(choice.month ? { month_stats_since: now.toISOString() } : {}),
+  };
+}
 /** Fixed opponent ratings for the computer levels (calibrated Stockfish settings). */
 export const COMPUTER_RATINGS: Record<Level, number> = { beginner: 1100, medium: 1650, hard: 1900, master: 2500 } as Record<Level, number>;
 
