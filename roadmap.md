@@ -1,6 +1,6 @@
 ## Tydligare nollställning
 - [x] Välj resultat, rating och Månadens flitigaste var för sig; provat i telefonstorlek och kontrollerat i databasen
-- [ ] Förklara ratingen bättre – väntar på användarens val (frågetecknet togs bort 30 nov)
+- [x] Förklara ratingen bättre – avböjt av användaren 17 dec; ratingen lämnas som den är
 
 ## Kompakta topplistor
 - [x] Visa fem första plus egen rad med korrekt placering; öppna/stäng varje lista separat
