@@ -27,7 +27,7 @@ export const KEYS = [
   "chat8", "chat9", "chat10", "chat11", "chat12", "chat13", "chat14", "chat15", "chat16",
   "rematch", "rematchWants", "noOpponentNow", "noOpponentChoice", "waitLonger", "vsComputer",
   "pushGameWon", "pushGameLost", "pushGameDraw",
-  "allGames", "againstComputer",
+  "allGames", "againstComputer", "yourMeetings",
 ] as const;
 export type Key = (typeof KEYS)[number];
 

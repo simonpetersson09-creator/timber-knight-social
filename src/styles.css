@@ -611,13 +611,13 @@ body { overscroll-behavior-y: contain; }
   background: radial-gradient(ellipse at 50% 0%, var(--board-frame-glint), transparent 70%), linear-gradient(var(--board-frame-tint), var(--board-frame-tint)), url("./assets/wood-dark.jpg") center/cover, var(--wood-frame);
   box-shadow: inset 0 1px 2px var(--board-frame-glint), inset 0 -3px 6px var(--board-frame-shade); }
 .friend-invite-btn:hover { color: var(--ivory); filter: brightness(1.12); }
-.friend-row[data-card="true"] { display: grid; gap: 12px; min-width: 0; padding: 12px; border-radius: 8px; border: 1px solid color-mix(in oklab, var(--border) 50%, transparent); background: color-mix(in oklab, var(--secondary) 60%, transparent); }
+.friend-row[data-card="true"] { display: grid; gap: 4px; min-width: 0; padding: 8px 12px; border-radius: 8px; border: 1px solid color-mix(in oklab, var(--border) 50%, transparent); background: color-mix(in oklab, var(--secondary) 60%, transparent); }
 .friend-card-profile { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .friend-card-meta { display: block; font-size: 12px; line-height: 1.5; color: var(--muted-foreground); overflow-wrap: anywhere; }
 .friend-card-results { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; text-align: center; }
 .friend-card-results > div { min-width: 0; }
-.friend-result-value { display: block; font-size: 18px; line-height: 1.3; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--foreground); }
-.friend-result-label { display: block; font-size: 12px; line-height: 1.4; color: var(--muted-foreground); overflow-wrap: anywhere; }
+.friend-result-value { display: block; font-size: 16px; line-height: 1.2; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--foreground); }
+.friend-result-label { display: block; font-size: 11px; line-height: 1.3; color: var(--muted-foreground); overflow-wrap: anywhere; }
 .friend-card-actions { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .friend-menu-btn { width: 44px; height: 44px; flex: none; color: var(--muted-foreground); }
 .friend-row[data-card="true"] + .friend-row[data-card="true"] { border-top: 1px solid color-mix(in oklab, var(--border) 50%, transparent); margin-top: -0.125rem; }

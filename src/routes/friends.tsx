@@ -185,10 +185,13 @@ function PlayerRow({ r, showStats, children }: { r: Row; showStats?: boolean; ch
           <span className="friend-card-meta">{t("rating")} <span className="text-primary tabular-nums">{Math.round(r.player.rating)}</span><span aria-hidden="true"> · </span>{on ? t("online") : t("offline")}</span>
         </div>
       </div>
+      <div className="flex flex-col">
+      <p className="text-center text-[10px] leading-3 text-muted-foreground">{t("yourMeetings")}</p>
       <div className="friend-card-results">
         {[{ label: t("wins"), value: r.stats.w }, { label: t("losses"), value: r.stats.l }, { label: t("draws"), value: r.stats.d }].map(({ label, value }) => (
           <div key={label}><span className="friend-result-value">{value}</span><span className="friend-result-label">{label}</span></div>
         ))}
+      </div>
       </div>
       <div className="friend-card-actions">{children}</div>
     </div>
