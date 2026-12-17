@@ -19,12 +19,12 @@ it("retains a failed rating and delivers it on the next retry", async () => {
   expect(mocks.send).toHaveBeenCalledTimes(2);
   expect(await queue.flushPendingRatings()).toBe(false);
 });
-it("retains a resignation's statistics exclusion through offline retry", async () => {
+it("retains a resignation's counted loss through offline retry", async () => {
   const queue = await import("./pending-ratings");
   mocks.send.mockRejectedValueOnce(new Error("offline"));
-  await queue.submitRating({ ...item(1), score: 0, counts: false });
+  await queue.submitRating({ ...item(1), score: 0, counts: true });
   await queue.flushPendingRatings();
-  expect(mocks.send).toHaveBeenLastCalledWith({ data: { id: "owner-a", secret: "test-only", ...item(1), score: 0, counts: false } });
+  expect(mocks.send).toHaveBeenLastCalledWith({ data: { id: "owner-a", secret: "test-only", ...item(1), score: 0, counts: true } });
 });
 
 it("keeps all 31 offline results instead of dropping the oldest", async () => {

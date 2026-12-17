@@ -50,3 +50,8 @@ export function timeoutWinner(game: Chess, flagFallen: ChessColor): ChessColor |
   const opponent = otherColor(flagFallen);
   return canPossiblyMate(game, opponent) ? opponent : null;
 }
+
+/** Every adjudicated computer ending counts, including resignation and clock loss. */
+export function computerGameCountsForStats(reason: string): boolean {
+  return ["checkmate", "draw", "resigned", "timeout"].includes(reason);
+}

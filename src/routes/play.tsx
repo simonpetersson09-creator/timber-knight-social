@@ -16,7 +16,7 @@ import { report } from "@/lib/report";
 import { useOpeningNotice } from "@/lib/use-opening-notice";
 import { BoardNotice, type BoardNoticeData } from "@/components/BoardNotice";
 import { CHECKMATE_RESULT_DELAY_MS, FALLBACK_NOTICE_MS, MATCH_NOTICE_MS, MAX_DRAW_OFFERS, PLAY_FALLBACK_NOTICE, normalizedDrawOffers, playNoticeFromSearch, shouldSendDrawOffer } from "@/lib/play-motion";
-import { automaticDrawReason, otherColor, timeoutWinner } from "@/lib/chess-rules";
+import { automaticDrawReason, computerGameCountsForStats, otherColor, timeoutWinner } from "@/lib/chess-rules";
 import { ChessBoard } from "@/components/ChessBoard";
 import { Piece } from "@/components/Piece";
 import { Modal } from "@/components/Modal";
@@ -168,9 +168,10 @@ function Play() {
     setReviewPly(null);
     const outcome = res.winner === null ? "draw" : res.winner === s.human ? "win" : "loss";
     setRatingResult(null);
+    const counts = computerGameCountsForStats(res.reason);
     if (s.mode === "ai" && (s.level === "beginner" || s.level === "medium" || s.level === "hard" || s.level === "master")) {
       // Server rates each local game id once, so a recovered finish never double-counts.
-      void submitRating({ gameId: s.id, level: s.level, score: outcome === "win" ? 1 : outcome === "draw" ? 0.5 : 0, counts: res.reason === "checkmate" || res.reason === "draw" })
+      void submitRating({ gameId: s.id, level: s.level, score: outcome === "win" ? 1 : outcome === "draw" ? 0.5 : 0, counts })
         .then((r) => { if (r && finishedGame.current === s.id) { setRatingResult(r); reloadMe.current(true); } }).catch(() => {});
     }
     // Keep an explicit ending too: an agreed draw cannot be inferred from the final PGN.
@@ -179,7 +180,7 @@ function Play() {
     saveGame(completed);
     setSaved(completed);
     // Never discard the recoverable final position until its result is durably recorded.
-    completeSavedGame(completed, outcome, res.reason !== "resigned" && res.reason !== "timeout");
+    completeSavedGame(completed, outcome, counts);
     if (res.reason === "checkmate") showNotice(t("checkmate"), "checkmate");
     endTimer.current = setTimeout(() => setShowEnd(true), res.reason === "checkmate" ? CHECKMATE_RESULT_DELAY_MS : 0);
     noteGameFinished(s.id);

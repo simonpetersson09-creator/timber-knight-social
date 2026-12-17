@@ -20,7 +20,7 @@ describe("online rules", () => {
     expect(canCloseOnlineGame({ ...game, status: "active", white: "host", black: "guest" }, "guest")).toBe(true);
     expect(canCloseOnlineGame({ ...game, status: "finished" }, "host")).toBe(false);
   });
-  it("resigned games do not affect stats", () => {
+  it("persisted excluded games do not affect stats", () => {
     const s = statsFor("a", [m("a", "b", "w"), m("a", "b", "b", false), m("b", "a", "b"), m("a", "c", "d")]);
     expect(s).toEqual({ played: 3, wins: 2, losses: 0, draws: 1, winRate: 67, streak: 2 });
   });

@@ -9,7 +9,7 @@ vi.mock("./server/core", async () => {
     deliverPushBatch: vi.fn(), finishGame: vi.fn(), finishTimedOutGame: vi.fn(), nameOf: vi.fn(), notify: vi.fn(), sweepGames: vi.fn(), PLAYER_COLS: "id" };
 });
 import { rateComputerGame, registerPlayer, respondFriend, saveProfilePhoto, setPush } from "./players.functions";
-import { abandonQuickMatch } from "./online.functions";
+import { abandonQuickMatch, getLeaderboard } from "./online.functions";
 
 // In this isolated test the server-function builder exposes handlers directly.
 const call = <T>(handler: unknown, data: object) => (handler as (input: { data: object }) => Promise<T>)({ data });
@@ -26,10 +26,10 @@ it("keeps database rating failures retryable instead of acknowledging them", asy
   mocks.db.rpc.mockReturnValue({ maybeSingle: async () => ({ error: { message: "temporary" }, data: null }) });
   await expect(call(rateComputerGame, { gameId: "game", level: "medium", score: 1 })).rejects.toThrow("computer_rating_failed");
 });
-it("rates resignation as a loss without counting a finished computer game", async () => {
+it("submits a resignation as a counted computer loss", async () => {
   mocks.db.rpc.mockReturnValue({ maybeSingle: async () => ({ error: null, data: { rating: 1400, delta: -100, games: 1 } }) });
-  expect(await call(rateComputerGame, { gameId: "game", level: "medium", score: 0, counts: false })).toEqual({ rating: 1400, delta: -100, games: 1 });
-  expect(mocks.db.rpc).toHaveBeenCalledWith("rate_chess_computer_finished", { p_player: "me", p_event: "game", p_bot: 1650, p_score: 0, p_counts: false });
+  expect(await call(rateComputerGame, { gameId: "game", level: "medium", score: 0, counts: true })).toEqual({ rating: 1400, delta: -100, games: 1 });
+  expect(mocks.db.rpc).toHaveBeenCalledWith("rate_chess_computer_finished", { p_player: "me", p_event: "game", p_bot: 1650, p_score: 0, p_counts: true });
 });
 
 it("does not acknowledge failed notification preference writes", async () => {
@@ -73,4 +73,11 @@ it("keeps a paired game if the first move wins the cancellation race", async () 
     .mockReturnValueOnce(chain({ data: { ...waiting, status: "active", white: "me", black: "other", pgn: "1. e4" }, error: null }));
   expect(await call(abandonQuickMatch, { gameId: "game" })).toEqual({ status: "active" });
   expect(mocks.db.from).toHaveBeenCalledTimes(3);
+});
+ it("reads rating-ranked lists with played counts from the new service-only routine", async () => {
+  const row = { player: "me", name: "Player", avatar: "♞", country: "SE", player_number: 1, score: 1450, played: 4 };
+  mocks.db.rpc.mockResolvedValue({ data: [row], error: null });
+  mocks.db.from.mockReturnValue(chain({ data: [{ id: "me", rating: 1450 }], error: null }));
+  expect(await call(getLeaderboard, { kind: "year", country: null })).toEqual([{ ...row, rating: 1450 }]);
+  expect(mocks.db.rpc).toHaveBeenCalledWith("chess_statistics_leaderboard", { p_kind: "year", p_country: null });
 });

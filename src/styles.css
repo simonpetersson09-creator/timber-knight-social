@@ -298,6 +298,7 @@ h1, h2, h3, h4 { font-family: "Space Grotesk", system-ui, sans-serif; }
 .stat-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
 .stat-cell { grid-column: span 2; min-width: 0; text-align: center; padding: 10px 8px; border-radius: 8px; background: var(--secondary); }
 .stat-cell:nth-last-child(-n+2) { grid-column: span 3; }
+.stat-grid[data-complete] .stat-cell { grid-column: span 2; }
 .stat-num { font-size: 15px; font-weight: 400; font-variant-numeric: tabular-nums; color: var(--primary); }
 .stat-label { font-size: 12px; line-height: 1.35; letter-spacing: 0; overflow-wrap: anywhere; color: var(--muted-foreground); }
 .level-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }

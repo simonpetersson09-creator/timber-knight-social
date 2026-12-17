@@ -131,6 +131,10 @@ export function getStats(): Stats {
   s.recorded = [...new Set(Array.isArray(v["recorded"]) ? v["recorded"].filter((id): id is string => typeof id === "string" && !!id.trim()) : [])];
   return s;
 }
+/** Mode filters use the same completed totals as Home; legacy totals remain in All. */
+export function statsForMode(stats: Stats, mode: "all" | "ai" | "online"): ResultStats {
+  return mode === "all" ? resultStats(stats) : resultStats(stats.byMode[mode]);
+}
 export const resetStats = () => write(S, { ...emptyStats(), recorded: getStats().recorded });
 
 function addResult(target: ResultStats | undefined, outcome: Outcome): ResultStats {

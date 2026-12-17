@@ -1,3 +1,8 @@
+## Statistikmodell 17 december
+- [x] Synka avslutsregler för dator, online och server; 13 äldre uppgivna onlinepartier och 7 datorresultat inkluderade utan omrating
+- [x] Världen/Land efter rating med spelade; Flitigaste efter månadspartier; egen statistik med val per spelsätt
+- [x] 432 tester godkända; verkliga rating-/månadsläsningar, Sveriges landfilter, statistikval samt datoruppgivande och klockförlust verifierade i webbläsaren. Fysisk telefon ej provad; äldre lokalt bortkastade resultat kan inte återskapas.
+
 # Mr B Chess – roadmap (från genomgång av Yatzy, Ludo, Sudoku, Ord)
 
 ## Ny spelare saknas i statistiken 1 december

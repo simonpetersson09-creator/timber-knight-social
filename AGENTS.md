@@ -60,7 +60,7 @@ use the editor.
 - Leaderboards count online games vs app players plus rated computer games (computer_ratings.score), so solo players can rank too.
 - Leaderboard views re-read on focus, visibility and result changes and retain cached results on read failure, so stale or failed requests never masquerade as empty statistics.
 
-- Online and computer "played" statistics count only real finishes (checkmate/draw); resignations, clock losses and 48h inactivity timeouts are excluded, matching the user's rule that only completed games show.
+- Statistics count checkmate, draws, resignation and computer clock loss, but exclude online 48h inactivity; World/Country rank by rating after at least one counted finish, Month by finishes, so strength and activity stay distinct.
 - Computer ratings use an identity-scoped durable retry queue on start/foreground/online; deduped delivery retains failures and separates rating from finished-game counts.
 - Cancelling quick play also deletes a just-paired quick match before its first move (canAbandonQuick), so no opponent is left in an unplayed game.
 - iPad landscape (≥1000px wide, ≥700px high) puts the board left and moves/actions in a right column; portrait keeps the phone layout.

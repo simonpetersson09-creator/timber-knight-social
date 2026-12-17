@@ -567,7 +567,23 @@ export type Database = {
         }
         Returns: Record<string, unknown>
       }
+      chess_online_result_counts: {
+        Args: { p_reason: string }
+        Returns: boolean
+      }
       chess_rd_aged: { Args: { p_last: string; p_rd: number }; Returns: number }
+      chess_statistics_leaderboard: {
+        Args: { p_country: string; p_kind: string }
+        Returns: {
+          avatar: string
+          country: string
+          name: string
+          played: number
+          player: string
+          player_number: number
+          score: number
+        }[]
+      }
       claim_chess_job: {
         Args: { p_job: string; p_lease_seconds: number; p_owner: string }
         Returns: boolean

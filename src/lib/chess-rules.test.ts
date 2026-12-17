@@ -47,3 +47,19 @@ describe("shared chess completion rules", () => {
     expect(canPossiblyMate(new Chess("7k/8/8/8/8/4p3/5N2/K7 w - - 0 1"), "w")).toBe(true);
   });
 });
+
+import { computerGameCountsForStats } from "./chess-rules";
+import { completeSavedGame, createGame, getStats } from "./storage";
+it.each(["checkmate", "draw", "resigned", "timeout"])("counts a computer %s ending exactly once in local totals", (reason) => {
+  localStorage.clear();
+  const game = createGame({ mode: "ai", level: "medium", human: "w", clock: null });
+  if (!game) throw new Error("Expected game");
+  const counts = computerGameCountsForStats(reason);
+  expect(counts).toBe(true);
+  completeSavedGame(game, reason === "draw" ? "draw" : "loss", counts);
+  completeSavedGame(game, reason === "draw" ? "draw" : "loss", counts);
+  expect(getStats()).toMatchObject({ played: 1, losses: reason === "draw" ? 0 : 1, draws: reason === "draw" ? 1 : 0 });
+});
+it.each(["active", "closed", "abandoned", "inactive"])("does not count an unfinished computer %s state", (reason) => {
+  expect(computerGameCountsForStats(reason)).toBe(false);
+});

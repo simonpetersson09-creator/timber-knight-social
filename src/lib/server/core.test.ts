@@ -16,14 +16,15 @@ it("filters timeout matches before friend or personal statistics consume them", 
   const rows = [
     { white: "me", black: "other", result: "w", counts: true, finished_at: "", game_id: "timeout" },
     { white: "me", black: "other", result: "d", counts: true, finished_at: "", game_id: "draw" },
+    { white: "me", black: "other", result: "w", counts: true, finished_at: "", game_id: "resign" },
   ];
   const db = { from: (table: string) => {
-    const response = { data: table === "matches" ? rows : [{ id: "timeout", end_reason: "timeout" }, { id: "draw", end_reason: "draw" }], error: null };
+    const response = { data: table === "matches" ? rows : [{ id: "timeout", end_reason: "timeout" }, { id: "draw", end_reason: "draw" }, { id: "resign", end_reason: "resign" }], error: null };
     const query = { select: () => query, or: () => query, eq: () => query, order: () => query,
       range: async () => response, in: async () => response };
     return query;
   } } as unknown as DB;
-  expect(await allMatches(db, "me")).toEqual([{ ...rows[1], end_reason: "draw" }]);
+  expect(await allMatches(db, "me")).toEqual([{ ...rows[1], end_reason: "draw" }, { ...rows[2], end_reason: "resign" }]);
 });
 
 it("does not send a stale reminder after the player has moved", async () => {

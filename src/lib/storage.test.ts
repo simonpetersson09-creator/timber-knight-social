@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { STATS_CHANGED, checkpointClock, completeSavedGame, createGame, deleteGame, getGame, getStats, listGames, recordResult, rematchConfig, resetStats, saveGame, turnOf } from "./storage";
+import { STATS_CHANGED, checkpointClock, completeSavedGame, createGame, deleteGame, getGame, getStats, listGames, recordResult, rematchConfig, resetStats, saveGame, statsForMode, turnOf } from "./storage";
 describe("local statistics", () => {
   beforeEach(() => localStorage.clear());
   it("keeps mode, level, color and the exact clock for a direct rematch", () => {
@@ -69,7 +69,7 @@ describe("local statistics", () => {
       expect(getStats().draws).toBe(1);
     } finally { vi.useRealTimers(); }
   });
-  it("resigned computer games do not change any statistics", () => {
+  it("explicitly uncounted results do not change statistics", () => {
     recordResult("1", "win", "beginner");
     recordResult("2", "loss", "beginner", false);
     expect(getStats()).toMatchObject({ played: 1, wins: 1, losses: 0, streak: 1 });
@@ -192,4 +192,14 @@ describe("local statistics", () => {
       expect(getStats().played).toBe(0);
     } finally { spy.mockRestore(); }
   });
+});
+it("filters computer and online totals without losing the combined Home totals", () => {
+  localStorage.clear();
+  recordResult("cpu-win", "win", "medium", true, "ai");
+  recordResult("cpu-resign", "loss", "medium", true, "ai");
+  recordResult("online-resign", "win", null, true, "online");
+  recordResult("online-draw", "draw", null, true, "online");
+  expect(statsForMode(getStats(), "all")).toEqual({ played: 4, wins: 2, losses: 1, draws: 1 });
+  expect(statsForMode(getStats(), "ai")).toEqual({ played: 2, wins: 1, losses: 1, draws: 0 });
+  expect(statsForMode(getStats(), "online")).toEqual({ played: 2, wins: 1, losses: 0, draws: 1 });
 });

@@ -285,7 +285,7 @@ export const getLeaderboard = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { db } = await import("./server/core");
     const a = await db();
-    const { data: rows, error } = await a.rpc("leaderboard", { p_kind: data.kind, p_country: data.country as string });
+    const { data: rows, error } = await a.rpc("chess_statistics_leaderboard", { p_kind: data.kind, p_country: data.country as string });
     if (error) throw new Error(error.message);
     const list = rows ?? [];
     if (!list.length) return [];

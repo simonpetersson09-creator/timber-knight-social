@@ -18,9 +18,9 @@ export const RATE_AT = [5, 15, 35] as const; // after 5, then +10, then +20 — 
 export type MatchRow = { white: string; black: string; result: "w" | "b" | "d"; counts: boolean; finished_at: string; end_reason?: string | null };
 export type OnlineStats = { played: number; wins: number; losses: number; draws: number; winRate: number; streak: number };
 
-/** A finished, decisive/drawn result counts; resignations and closed games never do. */
+/** Real chess endings count; the online 48-hour inactivity ending does not. */
 export function onlineGameCountsForStats(game: { status: string; result: string | null; end_reason: string | null }): boolean {
-  return game.status === "finished" && ["w", "b", "d"].includes(game.result ?? "") && game.end_reason !== "resign" && game.end_reason !== "timeout";
+  return game.status === "finished" && ["w", "b", "d"].includes(game.result ?? "") && ["checkmate", "draw", "agreed", "resign"].includes(game.end_reason ?? "checkmate");
 }
 
 /** Invalidates old polling responses across optimistic moves, cleanup and match changes. */
@@ -48,9 +48,9 @@ export function canCloseOnlineGame(game: ClosableGame, me: string): boolean {
   return [game.host, game.invitee, game.white, game.black].includes(me);
 }
 
-/** Resigned games (counts=false) never affect statistics. Rows newest first. */
+/** Uses persisted eligibility and the same online ending rule. Rows newest first. */
 export function statsFor(me: string, rows: MatchRow[]): OnlineStats {
-  const own = rows.filter((r) => r.counts && r.end_reason !== "timeout" && r.end_reason !== "resign" && (r.white === me || r.black === me));
+  const own = rows.filter((r) => r.counts && onlineGameCountsForStats({ status: "finished", result: r.result, end_reason: r.end_reason ?? null }) && (r.white === me || r.black === me));
   const res = own.map((r) => (r.result === "d" ? "d" : (r.result === "w") === (r.white === me) ? "w" : "l"));
   let streak = 0;
   for (const r of res) { if (r === "w") streak++; else break; }
