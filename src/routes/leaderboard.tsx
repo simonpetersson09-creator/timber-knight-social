@@ -101,9 +101,9 @@ function Leaderboard() {
           ))}
         </div>
       </section>
-      <Board title={t("world")} sub={t("rating")} ranking rows={lists?.world} me={me?.id} empty={t("noRanking")} />
-      <Board title={me?.country ? `${flagOf(me.country)} ${t("country")}` : t("country")} sub={t("rating")} ranking rows={!me ? undefined : me.country ? lists?.country : []} me={me?.id} empty={me?.country ? t("noRanking") : t("pickCountry")} />
       <Board title={t("monthActive")} sub={t("gamesThisMonth")} rows={lists?.month} me={me?.id} empty={t("noRanking")} />
+      <Board title={me?.country ? `${flagOf(me.country)} ${t("country")}` : t("country")} sub={t("rating")} ranking rows={!me ? undefined : me.country ? lists?.country : []} me={me?.id} empty={me?.country ? t("noRanking") : t("pickCountry")} />
+      <Board title={t("world")} sub={t("rating")} ranking rows={lists?.world} me={me?.id} empty={t("noRanking")} />
     </main>
   );
 }

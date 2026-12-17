@@ -1,3 +1,7 @@
+## Topplistor – 20 platser och ny ordning
+- [x] Alla tre listor begränsade till 20; gränsen provad med 25 kandidater i ett sparat läsprov
+- [x] Månadens flitigaste, Land, Världen; egen statistik kvar ovanför, ordningen provad i telefonstorlek
+
 ## Statistikmodell 17 december
 - [x] Synka avslutsregler för dator, online och server; 13 äldre uppgivna onlinepartier och 7 datorresultat inkluderade utan omrating
 - [x] Världen/Land efter rating med spelade; Flitigaste efter månadspartier; egen statistik med val per spelsätt
