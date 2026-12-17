@@ -6,6 +6,7 @@ import { useI18n } from "@/lib/i18n";
 import { getMeta, setMeta } from "@/lib/meta";
 import { shouldOfferPush, type PushState } from "@/lib/notification-preferences";
 import { enablePush, pushState } from "@/lib/push";
+import { reportPlay } from "@/lib/report";
 
 /** Our own question on the home screen, so the phone's one-time question is only spent on a yes. */
 export function PushOffer() {
@@ -16,16 +17,16 @@ export function PushOffer() {
     let active = true;
     void pushState().then((state) => {
       const meta = getMeta();
-      if (active && shouldOfferPush(state, meta.finished, meta.pushLater, Date.now())) setOpen(true);
+      if (active && shouldOfferPush(state, meta.finished, meta.pushLater, Date.now())) { reportPlay("push_offer_shown", { finished: meta.finished }); setOpen(true); }
     });
     return () => { active = false; };
   }, []);
-  const later = () => { if (busy) return; setMeta({ pushLater: Date.now() }); setOpen(false); };
+  const later = () => { if (busy) return; reportPlay("push_offer_later"); setMeta({ pushLater: Date.now() }); setOpen(false); };
   async function accept() {
     if (busy) return;
     setBusy(true);
     // A dismissed phone dialog leaves the state at "prompt"; pause so the home screen does not nag.
-    try { if ((await enablePush()) !== "granted") setMeta({ pushLater: Date.now() }); } finally { setBusy(false); setOpen(false); }
+    try { const state = await enablePush(); reportPlay("push_offer_accepted", { state }); if (state !== "granted") setMeta({ pushLater: Date.now() }); } finally { setBusy(false); setOpen(false); }
   }
   return <Modal open={open} onClose={later} title={t("notifications")}>
     <div className="push-offer">
@@ -58,7 +59,7 @@ export function PushHint() {
   async function enable() {
     if (busy) return;
     setBusy(true);
-    try { setState(await enablePush()); } finally { setBusy(false); }
+    try { const next = await enablePush(); reportPlay("push_hint_enabled", { state: next }); setState(next); } finally { setBusy(false); }
   }
   return <section className="push-hint">
     <Bell aria-hidden />

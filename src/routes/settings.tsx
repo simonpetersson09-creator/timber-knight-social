@@ -21,7 +21,7 @@ import { isNative } from "@/lib/native";
 import { PRIVACY_POLICY_URL } from "@/lib/legal-links";
 import { COUNTRIES, NAME_MAX, displayName, flagOf } from "@/lib/profile";
 import { photoToJpeg } from "@/lib/photo";
-import { report, reportError } from "@/lib/report";
+import { report, reportError, reportPlay } from "@/lib/report";
 
 export const Route = createFileRoute("/settings")({
   head: () => ({ meta: [
@@ -64,13 +64,15 @@ function SettingsPage() {
   useEffect(() => { if (me) { setName(me.name ?? ""); setAvatar(me.avatar); setCountry(me.country); setPrefs({ notify: me.notify, notify_turn: me.notify_turn, notify_reminders: me.notify_reminders, notify_play: me.notify_play }); } }, [me]);
   const region = (cc: string) => { try { return new Intl.DisplayNames([lang], { type: "region" }).of(cc) ?? cc; } catch { return cc; } };
   const langName = choice === "auto" ? t("automatic") : LANGUAGES.find((l) => l.code === choice)?.name;
-  const update = (patch: Partial<Settings>) => { const n = { ...getSettings(), ...patch }; saveSettings(n); setS(n); };
+  const update = (patch: Partial<Settings>) => { const n = { ...getSettings(), ...patch }; saveSettings(n); setS(n); reportPlay("setting_changed", { settings: Object.keys(patch) }); };
   async function saveProfile(nextCountry = country) {
     if (!me || busy) return;
     setBusy(true);
     try {
       const r = await updateProfile({ data: { ...getCred(), name, country: nextCountry } });
       if (r.error === "failed") reportError("profile_save_failed", r.error);
+      // Which parts changed and how it went; the name itself is never logged.
+      reportPlay("profile_saved", { result: r.error ?? "ok", name: name !== (me.name ?? ""), country: nextCountry !== me.country });
       if (r.error) toast.error(t(r.error === "taken" ? "nameTaken" : r.error === "too_long" ? "nameTooLong" : "error"));
       else { setEditing(false); setCountry(nextCountry); reload(true); toast.success(t("saved")); }
     } catch (error) { reportError("profile_save_failed", error); toast.error(t("error")); } finally { setBusy(false); }
@@ -82,6 +84,7 @@ function SettingsPage() {
     try {
       const jpeg = file ? await photoToJpeg(file) : null;
       const r = await saveProfilePhoto({ data: { ...getCred(), jpeg } });
+      reportPlay("profile_photo_saved", { removed: !file });
       forgetPhoto(me.id); setPhotoVersion((v) => v + 1);
       setAvatar(r.avatar); reload(true); toast.success(t("saved"));
     } catch (error) { reportError("profile_photo_failed", error); toast.error(t("error")); } finally { setBusy(false); }
@@ -91,7 +94,7 @@ function SettingsPage() {
     const before = prefs;
     setNotifyBusy(key);
     setPrefs({ ...prefs, [key]: value });
-    try { if (value) await askPushOnFirstOnline(); await setPush({ data: { ...getCred(), [key]: value } }); }
+    try { if (value) await askPushOnFirstOnline(); await setPush({ data: { ...getCred(), [key]: value } }); reportPlay("notification_setting_changed", { setting: key, on: value }); }
     catch (error) { reportError("notification_settings_failed", error); setPrefs(before); toast.error(t("error")); }
     finally { setNotifyBusy(null); }
   }
@@ -100,6 +103,7 @@ function SettingsPage() {
     setAdBusy(true);
     try {
       const result = await openAdChoices();
+      reportPlay("ad_choices_opened", { result });
       // A missing Google message is not the player's fault: say what could not open instead of a generic failure.
       if (result === "unavailable") toast.message(t("adChoicesUnavailable"));
       else if (result === "failed") toast.error(t("error"));
@@ -112,6 +116,7 @@ function SettingsPage() {
     setBusy(true);
     try {
       await deleteAllMyData();
+      reportPlay("data_deleted");
       setWipe(false);
       toast.success(t("dataDeleted"));
       await navigate({ to: "/" });
@@ -126,6 +131,7 @@ function SettingsPage() {
       if (resetPick.month) await resetMyRating({ data: { ...getCred(), month: true } });
     } catch (e) { reportError("reset_rating_failed", e); toast.error(t("error")); setResetting(false); return; }
     if (resetPick.results) { resetStats(); setStats(getStats()); }
+    reportPlay("statistics_reset", { results: resetPick.results, month: resetPick.month });
     setResetting(false); setConfirm(false); reload(); toast.success(t("resetStats"));
   };
   return <main className="page-screen settings-page space-y-3">

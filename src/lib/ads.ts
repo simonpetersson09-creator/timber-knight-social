@@ -366,7 +366,11 @@ async function showPostMatchAdExclusive(matchId: string, action: "replay" | "hom
     otherAdShowing: appOpenShowing || interstitialShowing, matchId, pendingMatchId: storedAds().pendingMatchId,
     lastAttemptMatchId: storedAds().lastAttemptMatchId, matchActive: gameplayActive, ready: interstitialReady,
   });
-  if (!canShowPostMatchInterstitial(gate())) return false;
+  if (!canShowPostMatchInterstitial(gate())) {
+    const g = gate();
+    report("ad", "interstitial_skipped", JSON.stringify({ matchId, action, online: g.online, ready: g.ready, foreground: g.foreground, otherAdShowing: g.otherAdShowing, matchActive: g.matchActive, sinceLastMs: g.lastFullScreenAt ? g.now - g.lastFullScreenAt : null }));
+    return false;
+  }
   const id = unit("interstitial");
   if (!id) return false;
   // Reserve synchronously before the first await; the shared mutex covers both ad formats.

@@ -32,7 +32,14 @@ export function NativeHost() {
 
   useEffect(() => {
     if (!allowsGameplayRuntime()) return;
-    if (!opened.current) { opened.current = true; report("play", "app_opened"); }
+    if (!opened.current) {
+      opened.current = true;
+      // Coarse device context only: no model, name or identifier.
+      report("play", "app_opened", JSON.stringify({
+        language: document.documentElement.lang || "unknown", viewport: `${window.innerWidth}x${window.innerHeight}`,
+        dpr: Math.round(window.devicePixelRatio * 10) / 10, online: navigator.onLine, webBuild: import.meta.env["VITE_CHESS_BUILD"] ?? "development",
+      }));
+    }
     const syncRatings = () => { void flushPendingRatings().then((sent) => { if (sent) void loadMe(true).catch(() => {}); }); };
     void loadMe().catch(() => {});
     syncRatings();

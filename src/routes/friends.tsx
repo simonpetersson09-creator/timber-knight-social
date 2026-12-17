@@ -17,7 +17,7 @@ import { getCred } from "@/lib/identity";
 import { getFriends, respondFriend, sendFriendRequest } from "@/lib/players.functions";
 import { inviteFriend } from "@/lib/online.functions";
 import { displayName, flagOf, isOnline } from "@/lib/profile";
-import { report, reportError } from "@/lib/report";
+import { report, reportError, reportPlay } from "@/lib/report";
 import { copyText, shareLink } from "@/lib/share";
 import { appLink } from "@/lib/app-server";
 
@@ -57,7 +57,7 @@ function FriendsPage() {
   async function invite(friend: string) {
     if (actionBusy) return;
     setActionBusy(`invite:${friend}`);
-    try { await navigate({ to: "/match", search: { id: `invite:${friend}` } }); }
+    try { reportPlay("friend_game_invited"); await navigate({ to: "/match", search: { id: `invite:${friend}` } }); }
     catch (error) { reportError("friend_invite_navigation_failed", error); toast.error(t("error")); }
     finally { setActionBusy(null); }
   }
@@ -72,6 +72,7 @@ function FriendsPage() {
     setSending(true);
     try {
       const r = await sendFriendRequest({ data: { ...getCred(), code: c } });
+      reportPlay("friend_request_sent", { result: r.result, source: c === linkCode ? "link" : "code" });
       const msg = { sent: t("requestSent"), accepted: t("nowFriends"), already: t("alreadyFriends"), not_found: t("notFound"), self: t("selfCode") }[r.result];
       (r.result === "sent" || r.result === "accepted" ? toast.success : toast.error)(msg);
       if (r.result === "sent" || r.result === "accepted" || r.result === "already") { setCode(""); setAdding(false); }
@@ -83,7 +84,7 @@ function FriendsPage() {
   async function act(fid: string, action: "accept" | "remove") {
     if (actionBusy) return;
     setActionBusy(`${action}:${fid}`);
-    try { await respondFriend({ data: { ...getCred(), fid, action } }); refresh(); }
+    try { await respondFriend({ data: { ...getCred(), fid, action } }); reportPlay("friend_response", { action }); refresh(); }
     catch (error) { reportError("friend_response_failed", error); toast.error(t("error")); }
     finally { setActionBusy(null); }
   }
@@ -92,13 +93,14 @@ function FriendsPage() {
     setSharing(true);
     try {
       const result = await shareLink("Mr B Chess", `${t("yourCode")}: ${me.friend_code}`, link);
+      reportPlay("friend_code_shared", { result });
       if (result === "copied") toast.success(t("shareCopied"));
     } catch (error) { reportError("friend_share_failed", error); toast.error(t("shareError")); }
     finally { setSharing(false); }
   }
   async function copyCode() {
     if (!me) return;
-    try { await copyText(me.friend_code); toast.success(me.friend_code); }
+    try { await copyText(me.friend_code); reportPlay("friend_code_copied"); toast.success(me.friend_code); }
     catch (error) { reportError("friend_code_copy_failed", error); toast.error(t("error")); }
   }
 

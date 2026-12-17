@@ -2,7 +2,7 @@ import { isNative } from "./native";
 import { getCred, loadMe } from "./identity";
 import { getMeta, setMeta } from "./meta";
 import { setPush } from "./players.functions";
-import { report } from "./report";
+import { report, reportPlay, reportPlayOnce } from "./report";
 import type { PushState } from "./notification-preferences";
 import type { PluginListenerHandle } from "@capacitor/core";
 
@@ -17,6 +17,8 @@ function updateToken(token: string) {
   tokenUpdates = tokenUpdates.then(async () => {
     await loadMe();
     await setPush({ data: { ...getCred(), token } });
+    // Once per token, so a daily re-registration does not repeat it. The token itself is never logged.
+    reportPlayOnce("push_token_registered", {}, `push-token:${token.slice(-12)}`);
   }).catch(() => report("error", "push_token_update", "Token upload failed"));
 }
 
@@ -30,6 +32,7 @@ async function ensureListeners() {
       handles.push(await PushNotifications.addListener("pushNotificationActionPerformed", (a) => {
         const data = a.notification.data as { game?: unknown; open?: unknown } | undefined;
         const game = data?.game;
+        reportPlay("push_opened", { target: typeof game === "string" && game ? "game" : data?.open === "friends" ? "friends" : "home" });
         location.href = typeof game === "string" && game ? `/match?id=${encodeURIComponent(game)}` : data?.open === "friends" ? "/friends" : "/";
       }));
     } catch (error) {
@@ -57,6 +60,7 @@ function requestPush() {
     try {
       const { PushNotifications } = await import("@capacitor/push-notifications");
       const p = await PushNotifications.requestPermissions();
+      reportPlay("push_permission_answered", { state: p.receive });
       if (p.receive === "granted" || p.receive === "denied") setMeta({ pushAsked: true });
       if (p.receive === "granted") await register();
     } catch {

@@ -73,6 +73,16 @@ export function report(kind: Event["kind"], name: string, detail?: string) {
   if (enqueue(kind, name, detail)) void flushReports();
 }
 
+/** Structured gameplay event. Best effort: logging must never interrupt play. */
+export function reportPlay(name: string, data?: Record<string, unknown>) {
+  try { report("play", name, data ? JSON.stringify(data) : undefined); } catch { /* diagnostics are best effort */ }
+}
+
+/** Same, but at most once per installation for the given milestone key. */
+export function reportPlayOnce(name: string, data: Record<string, unknown>, key: string) {
+  try { reportOnce("play", name, JSON.stringify(data), key); } catch { /* diagnostics are best effort */ }
+}
+
 /** Never let telemetry failure interrupt the operation or its existing recovery UI. */
 export function reportError(name: string, error: unknown) {
   if (error instanceof Error && error.name === "AbortError") return;

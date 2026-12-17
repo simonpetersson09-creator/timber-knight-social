@@ -17,7 +17,7 @@ import { PlayerAvatar } from "@/components/PlayerAvatar";
 import { readLeaderboardLists, type LeaderboardLists } from "@/lib/leaderboard-lists";
 
 import { displayName } from "@/lib/profile";
-import { report, reportError } from "@/lib/report";
+import { report, reportError, reportPlay } from "@/lib/report";
 
 import { LanguageSheet } from "@/components/LanguageSheet";
 import { type Level } from "@/lib/engine";
@@ -107,6 +107,7 @@ function Home() {
     closingRef.current = true;
     setClosingOnline(id);
     try {
+      reportPlay("online_invite_accepted", { game: id });
       await navigate({ to: "/match", search: { id: `accept:${id}` } });
     } catch (error) {
       reportError("online_invite_accept_failed", error);
@@ -146,6 +147,7 @@ function Home() {
     if (startingQuick || full) return;
     setStartingQuick(true);
     try {
+      reportPlay("quick_match_requested", { level, clock, savedGames: games.length });
       await navigate({ to: "/match", search: { id: "new", level, clock } });
     } catch (error) {
       reportError("quick_start_navigation_failed", error);
@@ -189,7 +191,7 @@ function Home() {
         )}
 
         <motion.div variants={item} transition={{ duration: 0.45, ease: "easeOut" }} className="flex flex-col gap-[7px]">
-          <Button className="action-btn action-blue" onClick={toggleQuick} aria-expanded={open === "ai"} aria-controls="quick-play-setup">
+          <Button className="action-btn action-blue" data-play-action="quick_toggle" onClick={toggleQuick} aria-expanded={open === "ai"} aria-controls="quick-play-setup">
             <Gamepad2 /> {t("playComputer")} <ChevronDown className="quick-chevron" data-open={open === "ai"} />
           </Button>
           <AnimatePresence initial={false}>
@@ -198,7 +200,7 @@ function Home() {
                 <p className="field-label">{t("level")}</p>
                 <div className="level-grid">
                   {QUICK_LEVELS.map((l) => (
-                    <Button variant="ghost" key={l} className="level-btn" data-level={l} data-active={level === l} aria-pressed={level === l} onClick={() => setLevel(l)}>{t(l)}</Button>
+                    <Button variant="ghost" key={l} className="level-btn" data-play-action={`level_${l}`} data-level={l} data-active={level === l} aria-pressed={level === l} onClick={() => setLevel(l)}>{t(l)}</Button>
                   ))}
                 </div>
                 <ClockPicker value={clock} onChange={setClock} />
@@ -207,23 +209,23 @@ function Home() {
             )}
           </AnimatePresence>
 
-          <Button variant="ghost" className="action-btn action-blue" onClick={() => void navigate({ to: "/online" })}>
+          <Button variant="ghost" className="action-btn action-blue" data-play-action="play_friend" onClick={() => void navigate({ to: "/online" })}>
             <Users /> {t("playOnline")}
           </Button>
-          <Button className="action-btn action-blue" onClick={() => void navigate({ to: "/leaderboard" })}>
+          <Button className="action-btn action-blue" data-play-action="statistics" onClick={() => void navigate({ to: "/leaderboard" })}>
             <Trophy /> {t("stats")}
           </Button>
         </motion.div>
 
         <motion.div variants={item} transition={{ duration: 0.45, ease: "easeOut" }} className="grid w-full grid-cols-3 place-items-center gap-1 pt-2">
-          <Round label={t("language")} onClick={() => setLangOpen(true)}><Globe className="size-4" /></Round>
+          <Round label={t("language")} action="language" onClick={() => setLangOpen(true)}><Globe className="size-4" /></Round>
           <Round label={t("settings")} to="/settings"><Settings className="size-4" /></Round>
           <Round label={t("friends")} to="/friends"><UserPlus className="size-4" /></Round>
         </motion.div>
 
         {(
           <motion.div variants={item} transition={{ duration: 0.45, ease: "easeOut" }} className="mt-2 flex flex-col gap-1.5">
-            <Button variant="ghost" className="h-7 flex items-center justify-center gap-1.5" onClick={() => { if (!more) report("play", "stats_opened"); setMore(!more); }} aria-expanded={more}>
+            <Button variant="ghost" className="h-7 flex items-center justify-center gap-1.5" data-play-action="own_stats_toggle" onClick={() => { if (!more) report("play", "stats_opened"); setMore(!more); }} aria-expanded={more}>
               <span className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">{t("stats")} · {t("allTime")}</span>
               <ChevronDown className={`size-3 text-muted-foreground transition-transform ${more ? "rotate-180" : ""}`} />
             </Button>
@@ -271,24 +273,24 @@ function OnlineCard({ g, busy, closing, onAccept, onDecline }: { g: OnlineRow; b
       <span className="card-chip"><PlayerAvatar avatar={g.opponent?.avatar} /></span>
       <span className="card-body"><span className="card-name">{t("invitedBy", { name })}</span>
         <MoveDeadline expiresAt={g.expires_at} /></span>
-      <Button variant="ghost" className="card-pill card-pill-action" disabled={busy} onClick={onAccept}>{t("accept")}</Button>
-      <Button variant="ghost" className="card-pill" disabled={busy} onClick={onDecline}>{closing ? <Loader2 className="animate-spin" /> : t("decline")}</Button>
+      <Button variant="ghost" className="card-pill card-pill-action" data-play-action="invite_accept" disabled={busy} onClick={onAccept}>{t("accept")}</Button>
+      <Button variant="ghost" className="card-pill" data-play-action="invite_decline" disabled={busy} onClick={onDecline}>{closing ? <Loader2 className="animate-spin" /> : t("decline")}</Button>
     </div>
   );
   if (g.role === "host") return (
     <div className="game-card card-invite">
-      <Link to="/match" search={{ id: g.id }} className="card-link">
+      <Link to="/match" search={{ id: g.id }} className="card-link" data-play-action="resume_online">
         <span className="card-chip">{g.kind === "lobby" ? <Users /> : <Send />}</span>
         <span className="card-body"><span className="card-name">{g.kind === "lobby" ? t("lobbyOpen", { code: g.code ?? "" }) : name}</span>
           <span className="card-sub"><span className="card-dot" />{g.kind === "lobby" ? `${t("waitingShort")}…` : t("waitingFor", { name })}</span>
           <MoveDeadline expiresAt={g.expires_at} /></span>
       </Link>
-      <Button variant="ghost" className="card-pill" disabled={busy} onClick={onDecline}>{closing ? <Loader2 className="animate-spin" /> : g.kind === "lobby" ? t("close") : t("cancel")}</Button>
+      <Button variant="ghost" className="card-pill" data-play-action="waiting_close" disabled={busy} onClick={onDecline}>{closing ? <Loader2 className="animate-spin" /> : g.kind === "lobby" ? t("close") : t("cancel")}</Button>
     </div>
   );
   return (
     <div className={`game-card card-active-game ${g.myTurn ? "card-you" : "card-opp"}`}>
-      <Link to="/match" search={{ id: g.id }} className="card-link">
+      <Link to="/match" search={{ id: g.id }} className="card-link" data-play-action="resume_online">
         <span className={`card-chip${g.myTurn ? " card-chip-light" : ""}`}><Play /></span>
         <span className="card-body"><span className="card-name">{name}</span>
           <span className="card-sub">♟ {g.moveNo}</span>
@@ -296,7 +298,7 @@ function OnlineCard({ g, busy, closing, onAccept, onDecline }: { g: OnlineRow; b
         </span>
         <span className={g.myTurn ? "card-pill card-pill-action animate-pulse" : "card-pill"}>{g.myTurn ? t("yourTurn") : t("opponentTurn")}</span>
       </Link>
-      <Button variant="ghost" className="card-pill" disabled={busy} onClick={onDecline}>{closing ? <Loader2 className="animate-spin" /> : t("close")}</Button>
+      <Button variant="ghost" className="card-pill" data-play-action="online_close" disabled={busy} onClick={onDecline}>{closing ? <Loader2 className="animate-spin" /> : t("close")}</Button>
     </div>
   );
 }
@@ -320,7 +322,7 @@ function ClockPicker({ value, onChange }: { value: number; onChange: (i: number)
       <p className="field-label">{t("clock")}</p>
       <div className="seg">
         {CLOCKS.map((c, i) => (
-          <Button variant="ghost" key={i} data-active={value === i} onClick={() => onChange(i)} className="!px-1 text-xs">
+          <Button variant="ghost" key={i} data-play-action="clock_option" data-active={value === i} onClick={() => onChange(i)} className="!px-1 text-xs">
             {c ? clockLabel(c) : <InfinityIcon className="mx-auto size-4" />}
           </Button>
         ))}
@@ -335,7 +337,7 @@ function StartButton({ full, busy, onClick }: { full: boolean; busy: boolean; on
   return (
     <>
       {full && <p className="text-center text-xs text-destructive">{t("maxSaved")}</p>}
-      <Button variant="ghost" className="action-btn action-gold quick-start" disabled={full || busy} onClick={onClick}>{busy ? <Loader2 className="mx-auto size-5 animate-spin" /> : t("start")}</Button>
+      <Button variant="ghost" className="action-btn action-gold quick-start" data-play-action="start_quick" disabled={full || busy} onClick={onClick}>{busy ? <Loader2 className="mx-auto size-5 animate-spin" /> : t("start")}</Button>
     </>
   );
 }
@@ -349,19 +351,19 @@ function GameCard({ g, onDelete }: { g: SavedGame; onDelete: () => void }) {
   const yours = turnOf(g.pgn) === g.human;
   return (
     <div className={`game-card ${yours ? "card-you" : "card-opp"}`}>
-      <Link to="/play" search={{ id: g.id }} className="card-link">
+      <Link to="/play" search={{ id: g.id }} className="card-link" data-play-action="resume_local">
         <span className={`card-chip${yours ? " card-chip-light" : ""}`}><Cpu /></span>
         <span className="card-body"><span className="card-name">{t("computer")} · {t(g.level)}</span>
           <MoveDeadline expiresAt={new Date(g.updatedAt + SAVED_GAME_TTL_MS).toISOString()} hint={t("savedGameExpires")} icon={Hourglass} /></span>
         <span className={yours ? "card-pill card-pill-action animate-pulse" : "card-pill"}>{yours ? t("yourTurn") : t("computerTurn")}</span>
       </Link>
-      <Button variant="ghost" className="card-pill" onClick={onDelete}>{t("close")}</Button>
+      <Button variant="ghost" className="card-pill" data-play-action="local_close" onClick={onDelete}>{t("close")}</Button>
     </div>
   );
 }
 
-function Round({ label, to, onClick, children }: { label: string; to?: "/settings" | "/profile" | "/friends" | "/leaderboard"; onClick?: () => void; children: React.ReactNode }) {
+function Round({ label, to, action, onClick, children }: { label: string; to?: "/settings" | "/profile" | "/friends" | "/leaderboard"; action?: string; onClick?: () => void; children: React.ReactNode }) {
   const inner = <><span className="round-btn">{children}</span><span className="round-label">{label}</span></>;
   const cls = "flex h-auto w-[96px] max-w-full min-w-0 flex-col items-center gap-1.5 bg-transparent p-0 hover:bg-transparent hover:text-foreground active:scale-[0.92] transition-transform";
-  return to ? <Link to={to} className={cls} aria-label={label}>{inner}</Link> : <Button variant="ghost" className={cls} aria-label={label} onClick={onClick}>{inner}</Button>;
+  return to ? <Link to={to} className={cls} aria-label={label}>{inner}</Link> : <Button variant="ghost" className={cls} aria-label={label} data-play-action={action} onClick={onClick}>{inner}</Button>;
 }

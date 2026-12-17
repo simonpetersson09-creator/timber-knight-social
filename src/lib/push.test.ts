@@ -19,7 +19,7 @@ vi.mock("./native", () => ({ isNative: m.native }));
 vi.mock("./identity", () => ({ getCred: m.getCred, loadMe: m.loadMe }));
 vi.mock("./meta", () => ({ getMeta: m.getMeta, setMeta: m.setMeta }));
 vi.mock("./players.functions", () => ({ setPush: m.setPush }));
-vi.mock("./report", () => ({ report: m.report }));
+vi.mock("./report", () => ({ report: m.report, reportPlay: vi.fn(), reportPlayOnce: vi.fn() }));
 vi.mock("@capacitor/push-notifications", () => ({ PushNotifications: m }));
 
 beforeEach(() => {

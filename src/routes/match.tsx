@@ -32,7 +32,8 @@ import { celebrate, feedback } from "@/lib/feedback";
 import { hideSearchBanner, noteGameFinished, setGameplayActive, showPostMatchAd, showSearchBanner } from "@/lib/ads";
 import { onGameFinished } from "@/lib/rate";
 import { CLOCKS, createGame, recordResult } from "@/lib/storage";
-import { report, reportOnce, reportError } from "@/lib/report";
+import { report, reportOnce, reportError, reportPlay, reportPlayOnce } from "@/lib/report";
+import { usePlayNetwork } from "@/lib/use-play-network";
 import { shareLink } from "@/lib/share";
 import { appLink } from "@/lib/app-server";
 import { createOnceTask } from "@/lib/once-task";
@@ -65,6 +66,7 @@ function Match() {
   const [onlineReady, setOnlineReady] = useState(false);
   const quickCancelled = useRef(false);
   const quickLeaving = useRef(false);
+  const quickSearchAt = useRef(Date.now());
   const quickCreated = useCallback((gameId: string) => {
     setQuickId(gameId);
     setQuickReady(false);
@@ -80,12 +82,12 @@ function Match() {
   const cancelQuick = useCallback(async () => {
     if (quickLeaving.current) return;
     quickCancelled.current = true;
-    if (!quickId) { await navigate({ to: "/", replace: true }); return; }
+    if (!quickId) { reportPlay("quick_search_cancelled", { game: null, waitMs: Date.now() - quickSearchAt.current }); await navigate({ to: "/", replace: true }); return; }
     quickLeaving.current = true;
     try {
       const result = await abandonQuickMatch({ data: { ...getCred(), gameId: quickId } });
       if (result.status === "active") setQuickReady(true);
-      else if (result.status === "expired") await navigate({ to: "/", replace: true });
+      else if (result.status === "expired") { reportPlay("quick_search_cancelled", { game: quickId, waitMs: Date.now() - quickSearchAt.current }); await navigate({ to: "/", replace: true }); }
       else { reportError("quick_cancel_failed", "unexpected cancellation status"); quickCancelled.current = false; toast.error(t("error")); }
     } catch (error) { reportError("quick_cancel_failed", error); quickCancelled.current = false; toast.error(t("error")); }
     finally { quickLeaving.current = false; }
@@ -129,6 +131,7 @@ function OnlineStarter({ spec, onCreated }: { spec: string; onCreated: (gameId: 
     });
     void pending.then((gameId) => { if (alive) onCreated(gameId); }).catch((error: unknown) => {
       if (alive && !(error instanceof Error && (error.message === "expired" || error.message === "notFound"))) reportError("online_start_failed", error);
+      else if (alive && error instanceof Error) reportPlay("online_join_rejected", { kind, reason: error.message });
       leave(error instanceof Error && (error.message === "expired" || error.message === "notFound") ? error.message : "error");
     });
     return () => { alive = false; };
@@ -164,9 +167,10 @@ function QuickStarter({ cancelled, onCreated }: { cancelled: { current: boolean 
         // No server means quick play cannot search online; keep the chosen computer game available offline.
         const local = createGame({ mode: "ai", level, human: "w", clock: CLOCKS[clock] ?? null });
         if (local) {
-          report("play", "local_game_started", JSON.stringify({ game: local.id, level: local.level, mode: local.mode, fallback: true }));
+          report("play", "local_game_started", JSON.stringify({ game: local.id, level: local.level, mode: local.mode, fallback: true, reason: navigator.onLine ? "server_unreachable" : "offline", clock }));
           await navigate({ to: "/play", search: { id: local.id, notice: PLAY_FALLBACK_NOTICE }, replace: true });
         } else {
+          reportPlay("play_start_blocked", { reason: "saved_game_limit" });
           toast.error(t("maxSaved"));
           await navigate({ to: "/", replace: true });
         }
@@ -176,6 +180,8 @@ function QuickStarter({ cancelled, onCreated }: { cancelled: { current: boolean 
   }, []);
   return null;
 }
+
+const ONLINE_ACTION_EVENT = { resign: "online_resigned", offerDraw: "online_draw_offered", acceptDraw: "online_draw_accepted", declineDraw: "online_draw_declined" } as const;
 
 function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onReady?: () => void }) {
   const { id, level: fallbackLevel = "medium", clock: fallbackClock = 0 } = Route.useSearch();
@@ -206,6 +212,12 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
   const resultTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const game = useRef(new Chess()).current;
   const readGuard = useMemo(() => createOnlineReadGuard(), []);
+  const timed = usePlayNetwork(id, d?.game.status === "finished");
+  const sawWaiting = useRef(false);
+  const openReview = useCallback((ply: number | null) => {
+    if (ply !== null) reportPlayOnce("move_review_opened", { game: id, mode: "online" }, `review:${id}`);
+    setReviewPly(ply);
+  }, [id]);
   useEffect(() => {
     readGuard.activate();
     return () => readGuard.dispose();
@@ -228,7 +240,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
     if (ticket === null) return;
     try {
       await loadMe(); // a notification can open this page before the saved identity is restored
-      const r = await getOnlineGame({ data: { ...getCred(), gameId: id, after: lastChat.current } });
+      const r = await timed("read", () => getOnlineGame({ data: { ...getCred(), gameId: id, after: lastChat.current } }));
       if (!readGuard.accepts(ticket)) return;
       if (r.game.kind === "quick" && r.game.status === "waiting" && r.game.host === r.me) {
         const matched = await quickMatch({ data: { ...getCred(), gameId: id } });
@@ -269,7 +281,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
       toast.error(t("error"));
       void navigate({ to: "/" });
     }
-  }, [id, game, t, navigate, notifyCheck, showNotice, fallbackLevel, fallbackClock, readGuard]);
+  }, [id, game, t, navigate, notifyCheck, showNotice, fallbackLevel, fallbackClock, readGuard, timed]);
 
   useOpeningNotice(game, showNotice);
   useEffect(() => {
@@ -313,9 +325,10 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
         if (abandoned.status !== "expired") { fallbackStarted.current = false; return; }
         const local = createGame({ mode: "ai", level: fallbackLevel, human: "w", clock: CLOCKS[fallbackClock] ?? null });
         if (local) {
-          report("play", "local_game_started", JSON.stringify({ game: local.id, level: local.level, mode: local.mode, fallback: true }));
+          report("play", "local_game_started", JSON.stringify({ game: local.id, level: local.level, mode: local.mode, fallback: true, reason: "no_opponent", waitMs: Date.now() - started, clock: fallbackClock }));
           await navigate({ to: "/play", search: { id: local.id, notice: PLAY_FALLBACK_NOTICE }, replace: true });
         } else {
+          reportPlay("play_start_blocked", { reason: "saved_game_limit" });
           toast.error(t("maxSaved"));
           await navigate({ to: "/" });
         }
@@ -329,8 +342,10 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
   }, [g?.kind, g?.status, g?.id, now, started, navigate, t, fallbackLevel, fallbackClock, readGuard]);
 
   useEffect(() => {
+    if (g?.status === "waiting") sawWaiting.current = true;
     if (g?.status !== "active") return;
-    reportOnce("play", "online_game_started", JSON.stringify({ game: g.id, kind: g.kind }), `online-started:${g.id}`);
+    // The search time is only known on the phone that watched the search.
+    reportOnce("play", "online_game_started", JSON.stringify({ game: g.id, kind: g.kind, color: myColor, ...(sawWaiting.current ? { waitMs: Date.now() - started } : {}) }), `online-started:${g.id}`);
   }, [g?.id, g?.kind, g?.status]);
 
   // Results and statistics complete immediately; the next-match ad only preloads here.
@@ -341,7 +356,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
     const won = g.result !== "d" && g.result === myColor;
     recordResult(g.id, g.result === "d" ? "draw" : won ? "win" : "loss", null, onlineGameCountsForStats(g), "online");
     void loadMe(true).catch(() => {}); // refresh the cached rating shown on home
-    reportOnce("play", "online_game_finished", JSON.stringify({ game: g.id, kind: g.kind, result: g.result, reason: g.end_reason }), `online-finished:${g.id}`);
+    reportOnce("play", "online_game_finished", JSON.stringify({ game: g.id, kind: g.kind, result: g.result, reason: g.end_reason, color: myColor, outcome: g.result === "d" ? "draw" : won ? "win" : "loss", moves: game.history().length, counts: onlineGameCountsForStats(g) }), `online-finished:${g.id}`);
     noteGameFinished(g.id);
     setShowResult(false);
     setReviewPly(null);
@@ -369,6 +384,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
       const next = await rematchGame({ data: { ...getCred(), gameId: g.id } });
       if (next.result !== "ok") { toast.error(t("expired")); return; }
       report("play", "online_rematch", JSON.stringify({ from: g.id, game: next.id, started: next.started }));
+      reportPlay("post_match_exit", { game: g.id, mode: "online", action: "rematch" });
       await showPostMatchAd(g.id, "home");
       await navigate({ to: "/match", search: { id: next.id }, replace: true });
     } catch (error) { reportError("online_rematch_failed", error); toast.error(t("error")); }
@@ -380,7 +396,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
     leavingRef.current = true;
     setLeavingHome(true);
     try {
-      if (g.status === "finished") await showPostMatchAd(g.id, "home");
+      if (g.status === "finished") { reportPlay("post_match_exit", { game: g.id, mode: "online", action: "home" }); await showPostMatchAd(g.id, "home"); }
       await navigate({ to: "/" });
     } finally {
       leavingRef.current = false;
@@ -393,6 +409,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
     setSharingLink(true);
     try {
       const result = await shareLink("Mr B Chess", t("joinMe"), link);
+      reportPlay("lobby_shared", { game: g?.id ?? null, result });
       if (result === "copied") toast.success(t("shareCopied"));
     } catch (error) { reportError("lobby_share_failed", error); toast.error(t("shareError")); }
     finally { setSharingLink(false); }
@@ -405,6 +422,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
     try {
       const result = await cancelGame({ data: { ...getCred(), gameId: g.id } });
       if (!result.ok) { reportError("online_cancel_failed", "server rejected cancel"); toast.error(t("error")); return; }
+      reportPlay("online_waiting_cancelled", { game: g.id, kind: g.kind, waitMs: Date.now() - started });
       await navigate({ to: "/" });
     } catch (error) { reportError("online_cancel_failed", error); toast.error(t("error")); }
     finally {
@@ -422,6 +440,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
       try {
         const result = await abandonQuickMatch({ data: { ...getCred(), gameId: g.id } });
         if (result.status === "expired") {
+          reportPlay("quick_search_cancelled", { game: g.id, waitMs: Date.now() - started });
           await navigate({ to: "/" });
           return;
         }
@@ -453,13 +472,13 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
                 <p className="field-label">{t("lobbyCode")}</p>
                 <div className="friend-code">{g.code}</div>
                 <div className="size-40">{qr && <img src={qr} alt={t("lobbyCode")} className="size-40 rounded-xl" />}</div>
-                <button className="action-btn action-gold" disabled={sharingLink} onClick={() => void shareLobby()}><Share2 className="size-5" /> {t("shareLink")}</button>
+                <button className="action-btn action-gold" data-play-action="share_lobby" disabled={sharingLink} onClick={() => void shareLobby()}><Share2 className="size-5" /> {t("shareLink")}</button>
                 <MoveDeadline expiresAt={g.expires_at} />
               </>
             )}
             {g.kind === "invite" && <MoveDeadline expiresAt={g.expires_at} />}
             <div className="grid w-full grid-cols-2 gap-2">
-              {g.host === me && <Button variant="ghost" className="action-btn action-ghost !h-auto min-h-11 !whitespace-normal" disabled={leavingHome} onClick={() => void cancelWaiting()}>{t("cancel")}</Button>}
+              {g.host === me && <Button variant="ghost" className="action-btn action-ghost !h-auto min-h-11 !whitespace-normal" data-play-action="waiting_cancel" disabled={leavingHome} onClick={() => void cancelWaiting()}>{t("cancel")}</Button>}
               <Button asChild variant="ghost" className="action-btn action-ghost !h-auto min-h-11 !whitespace-normal"><Link to="/">{t("goHome")}</Link></Button>
             </div>
           </div>
@@ -486,9 +505,11 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
       setD((x) => (x ? { ...x } : x));
       feedback(game.inCheck() ? "check" : "move");
       notifyCheck();
-      const r = await makeMove({ data: { ...getCred(), gameId: id, from, to, ...(promotion ? { promotion } : {}) } }).catch((error: unknown) => { if (readGuard.active) reportError("online_move_failed", error); return { ok: false }; });
+      const r = await timed("move", () => makeMove({ data: { ...getCred(), gameId: id, from, to, ...(promotion ? { promotion } : {}) } })).catch((error: unknown) => { if (readGuard.active) reportError("online_move_failed", error); return { ok: false }; });
       if (!readGuard.active) return;
       if (!r.ok) {
+        // The server did not accept the move shown on this phone: position mismatch or lost call.
+        reportPlay("online_move_rejected", { game: id, ply: game.history().length, online: navigator.onLine });
         game.reset();
         if (backup) game.loadPgn(backup);
         prevPgn.current = backup;
@@ -508,9 +529,10 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
     setActionPending(true);
     setAsk(null);
     try {
-      const result = await gameAction({ data: { ...getCred(), gameId: id, action } });
+      const result = await timed("action", () => gameAction({ data: { ...getCred(), gameId: id, action } }));
       if (!readGuard.active) return;
-      if (!result.ok) { toast.error(t("error")); return; }
+      if (!result.ok) { reportPlay("online_action_rejected", { game: id, action }); toast.error(t("error")); return; }
+      reportPlay(ONLINE_ACTION_EVENT[action], { game: id, ply: game.history().length });
       if (action === "offerDraw") showNotice(t("drawOffered"));
       else if (action === "declineDraw") showNotice(t("drawDeclined"));
       void load();
@@ -523,9 +545,10 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
     setActionPending(true);
     setAsk(null);
     try {
-      const result = await sendChat({ data: { ...getCred(), gameId: id, phrase: i } });
+      const result = await timed("chat", () => sendChat({ data: { ...getCred(), gameId: id, phrase: i } }));
       if (!readGuard.active) return;
-      if (!result.ok) { toast.error(t("error")); return; }
+      if (!result.ok) { reportPlay("online_chat_rejected", { game: id, phrase: i }); toast.error(t("error")); return; }
+      reportPlay("online_chat_sent", { game: id, phrase: i });
       setBubble({ mine: true, text: t(CHAT[i] ?? "chat0") });
     } catch (error) {
       if (readGuard.active) { reportError("online_chat_failed", error); toast.error(t("error")); }
@@ -564,9 +587,9 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
   return (
     <main className="play-layout online-play-layout">
       <header className="flex w-full max-w-[560px] items-center justify-between">
-        <button className="play-back" aria-label={t("home")} disabled={leavingHome} onClick={() => void goHome()}><ArrowLeft className="size-5" /></button>
+        <button className="play-back" data-play-action="back" aria-label={t("home")} disabled={leavingHome} onClick={() => void goHome()}><ArrowLeft className="size-5" /></button>
         <span className="brand-wordmark text-2xl">Mr B Chess</span>
-        <button className="action-ghost flex size-11 items-center justify-center rounded-full" aria-label={t("quickChat")} disabled={g.status !== "active" || actionPending} onClick={() => setAsk("chat")}><MessageCircle className="size-5" /></button>
+        <button className="action-ghost flex size-11 items-center justify-center rounded-full" data-play-action="chat_open" aria-label={t("quickChat")} disabled={g.status !== "active" || actionPending} onClick={() => setAsk("chat")}><MessageCircle className="size-5" /></button>
       </header>
       <div className="play-col">
         <div className="player-top">
@@ -578,23 +601,23 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
         {bubble && <div className="chat-bubble" data-mine={bubble.mine}>{bubble.text}</div>}
       </div>
       <div className="play-side">
-        <MoveHistory game={game} reviewPly={reviewPly} onReview={setReviewPly} />
+        <MoveHistory game={game} reviewPly={reviewPly} onReview={openReview} />
         {g.draw_offer && g.draw_offer !== myColor && g.status === "active" && (
           <div className="panel draw-offer-panel flex flex-col gap-2 p-3 text-center">
             <p className="font-semibold">{t("drawOffer", { side: opp ? displayName(opp) : "" })}</p>
             <div className="flex gap-2">
-              <button className="action-btn action-ghost !h-11" disabled={actionPending} onClick={() => void act("declineDraw")}>{t("decline")}</button>
-              <button className="action-btn action-gold !h-11" disabled={actionPending} onClick={() => void act("acceptDraw")}>{t("accept")}</button>
+              <button className="action-btn action-ghost !h-11" data-play-action="draw_decline" disabled={actionPending} onClick={() => void act("declineDraw")}>{t("decline")}</button>
+              <button className="action-btn action-gold !h-11" data-play-action="draw_accept" disabled={actionPending} onClick={() => void act("acceptDraw")}>{t("accept")}</button>
             </div>
           </div>
         )}
         {g.status === "finished" ? (
           <div className="game-actions" style={{ gridTemplateColumns: "1fr" }}>
-            <Button variant="ghost" disabled={leavingHome} onClick={() => void goHome()} className="game-action-button">{t("home")}</Button>
+            <Button variant="ghost" data-play-action="home" disabled={leavingHome} onClick={() => void goHome()} className="game-action-button">{t("home")}</Button>
           </div>
         ) : <div className="game-actions">
-          <Button variant="ghost" onClick={() => setAsk("offerDraw")} disabled={g.status !== "active" || actionPending || game.history().length < 2 || !!g.draw_offer || myDrawOffers >= MAX_DRAW_OFFERS} className="game-action-button game-action-draw"><Handshake className="size-4" /> {t("offerDraw")}</Button>
-          <Button variant="ghost" onClick={() => setAsk("resign")} disabled={g.status !== "active" || actionPending} className="game-action-button game-action-resign"><Flag className="size-4" /> {t("resign")}</Button>
+          <Button variant="ghost" data-play-action="draw_open" onClick={() => setAsk("offerDraw")} disabled={g.status !== "active" || actionPending || game.history().length < 2 || !!g.draw_offer || myDrawOffers >= MAX_DRAW_OFFERS} className="game-action-button game-action-draw"><Handshake className="size-4" /> {t("offerDraw")}</Button>
+          <Button variant="ghost" data-play-action="resign_open" onClick={() => setAsk("resign")} disabled={g.status !== "active" || actionPending} className="game-action-button game-action-resign"><Flag className="size-4" /> {t("resign")}</Button>
         </div>}
       </div>
 
@@ -612,20 +635,20 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
         <p className="mb-4 text-center font-semibold">{t("offerDraw")}</p>
         <div className="flex gap-2">
           <button className="action-btn action-ghost" onClick={() => setAsk(null)}>{t("cancel")}</button>
-          <button className="action-btn action-gold" disabled={actionPending} onClick={() => void act("offerDraw")}>{t("offerDraw")}</button>
+          <button className="action-btn action-gold" data-play-action="draw_offer" disabled={actionPending} onClick={() => void act("offerDraw")}>{t("offerDraw")}</button>
         </div>
       </Modal>
       <Modal open={ask === "resign"} title={t("resign")} onClose={() => setAsk(null)}>
         <p className="mb-4 text-center font-semibold">{t("confirmResign")}</p>
         <div className="flex gap-2">
           <button className="action-btn action-ghost" onClick={() => setAsk(null)}>{t("cancel")}</button>
-          <button className="action-btn action-gold" disabled={actionPending} onClick={() => void act("resign")}>{t("resign")}</button>
+          <button className="action-btn action-gold" data-play-action="resign_confirm" disabled={actionPending} onClick={() => void act("resign")}>{t("resign")}</button>
         </div>
       </Modal>
       <Modal open={ask === "chat"} title={t("quickChat")} onClose={() => setAsk(null)}>
         <p className="mb-3 text-center font-semibold">{t("quickChat")}</p>
         <div className="chat-phrase-list grid grid-cols-2 gap-2">
-          {CHAT.map((k, i) => <button key={k} className="action-btn action-ghost chat-phrase text-sm" disabled={actionPending} onClick={() => void say(i)}>{t(k)}</button>)}
+          {CHAT.map((k, i) => <button key={k} className="action-btn action-ghost chat-phrase text-sm" data-play-action="chat_phrase" disabled={actionPending} onClick={() => void say(i)}>{t(k)}</button>)}
         </div>
       </Modal>
       <Modal open={showResult} title={title} onClose={() => setShowResult(false)}>
@@ -635,9 +658,9 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
           {reasonText && <p className="text-muted-foreground">{reasonText}</p>}
           {typeof d?.ratingDelta === "number" && meP && <p className="font-semibold tabular-nums">{t("rating")}: {Math.round(meP.rating) - d.ratingDelta} <span className={d.ratingDelta >= 0 ? "text-primary" : "text-destructive"}>{formatDelta(d.ratingDelta)}</span> → {formatRating(meP.rating, meP.rated_games)}</p>}
           {d?.rematchOffer && <p className="rematch-offer">{t("rematchWants", { name: opp ? displayName(opp) : t("opponent") })}</p>}
-          {oppId && <button className="action-btn action-gold" disabled={rematching || leavingHome} onClick={() => void rematch()}>{rematching ? <Loader2 className="size-4 animate-spin" /> : <RotateCcw className="size-4" />}{t("rematch")}</button>}
-          <button className="action-btn action-ghost" onClick={() => setShowResult(false)}><Eye className="size-4" />{t("viewBoard")}</button>
-          <button className="action-btn action-ghost" disabled={leavingHome || rematching} onClick={() => void goHome()}>{t("home")}</button>
+          {oppId && <button className="action-btn action-gold" data-play-action="rematch" disabled={rematching || leavingHome} onClick={() => void rematch()}>{rematching ? <Loader2 className="size-4 animate-spin" /> : <RotateCcw className="size-4" />}{t("rematch")}</button>}
+          <button className="action-btn action-ghost" data-play-action="view_board" onClick={() => setShowResult(false)}><Eye className="size-4" />{t("viewBoard")}</button>
+          <button className="action-btn action-ghost" data-play-action="home" disabled={leavingHome || rematching} onClick={() => void goHome()}>{t("home")}</button>
         </div>
       </Modal>
     </main>
@@ -662,7 +685,7 @@ function QuickSearchScreen({ onCancel }: { onCancel: () => void }) {
           <h2 className="font-display text-xl font-bold text-foreground">{t("searching")}</h2>
           <p className="text-sm text-muted-foreground">{t("searchHint")}</p>
           <div className="quick-search-progress"><div style={{ animationDuration: `${QUICK_WAIT_MS}ms` }} /></div>
-          <Button variant="secondary" className="h-11 w-full font-semibold" onClick={onCancel}>{t("cancel")}</Button>
+          <Button variant="secondary" data-play-action="search_cancel" className="h-11 w-full font-semibold" onClick={onCancel}>{t("cancel")}</Button>
         </div>
         <div className="quick-search-ad-area"><div data-search-ad-slot className="quick-search-ad-slot" aria-hidden="true" /></div>
       </div>

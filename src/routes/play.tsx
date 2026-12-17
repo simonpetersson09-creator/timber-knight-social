@@ -12,7 +12,7 @@ import { shouldShowMoveHints } from "@/lib/board-interaction";
 import { useMe } from "@/hooks/use-me";
 import { displayName } from "@/lib/profile";
 import { computerDisplayName } from "@/lib/computer-opponent";
-import { report } from "@/lib/report";
+import { report, reportPlay, reportPlayOnce } from "@/lib/report";
 import { useOpeningNotice } from "@/lib/use-opening-notice";
 import { BoardNotice, type BoardNoticeData } from "@/components/BoardNotice";
 import { CHECKMATE_RESULT_DELAY_MS, FALLBACK_NOTICE_MS, MATCH_NOTICE_MS, MAX_DRAW_OFFERS, PLAY_FALLBACK_NOTICE, normalizedDrawOffers, playNoticeFromSearch, shouldSendDrawOffer } from "@/lib/play-motion";
@@ -51,6 +51,8 @@ export const Route = createFileRoute("/play")({
   component: Play,
 });
 
+/** A computer move slower than this is logged so weak phones and engine stalls can be found. */
+const SLOW_ENGINE_MS = 8000;
 type Result = { winner: Color | null; reason: "checkmate" | "timeout" | "resigned" | "draw" };
 const other = (c: Color): Color => (c === "w" ? "b" : "w");
 
@@ -130,6 +132,7 @@ function Play() {
     savedRef.current = resumed;
     saveGame(resumed);
     setSaved(resumed);
+    if (h.length && !g.completion) reportPlay("local_game_resumed", { game: g.id, level: g.level, mode: g.mode, ply: h.length });
   }, [id, game, navigate]);
 
   // A quick search that ended without an opponent says so once, centred on the board.
@@ -185,7 +188,7 @@ function Play() {
     endTimer.current = setTimeout(() => setShowEnd(true), res.reason === "checkmate" ? CHECKMATE_RESULT_DELAY_MS : 0);
     noteGameFinished(s.id);
     void onGameFinished();
-    report("play", "local_game_finished", JSON.stringify({ game: s.id, reason: res.reason, winner: res.winner, level: s.level }));
+    report("play", "local_game_finished", JSON.stringify({ game: s.id, reason: res.reason, winner: res.winner, level: s.level, mode: s.mode, color: s.human, outcome, moves: game.history().length, clock: s.clock ? "timed" : "none", counts }));
     feedback(outcome === "win" ? "win" : outcome === "loss" ? "lose" : "draw");
     if (outcome === "win") void celebrate();
   }, [t]);
@@ -250,6 +253,8 @@ function Play() {
     const timer = setTimeout(async () => {
       const mv = await computerMove(position, saved.level).catch(() => null);
       if (cancelled) return;
+      const thinkMs = Date.now() - started;
+      if (mv && thinkMs > SLOW_ENGINE_MS) reportPlay("computer_move_slow", { game: saved.id, level: saved.level, ms: thinkMs, ply: position.history().length });
       if (!mv) {
         const current = savedRef.current;
         if (!current || current.id !== saved.id || game.fen() !== fen || finishedGame.current === current.id) return;
@@ -262,6 +267,7 @@ function Play() {
         setIsPaused(true);
         setThinking(false);
         setEngineError(true);
+        reportPlay("computer_engine_paused", { game: saved.id, level: saved.level, ms: thinkMs, ply: position.history().length });
         return;
       }
       // Keep a natural minimum thinking pause even when the engine answers instantly.
@@ -328,6 +334,7 @@ function Play() {
   }, [id, game]);
 
   function retryEngine() {
+    if (savedRef.current) reportPlay("computer_engine_retry", { game: savedRef.current.id, level: savedRef.current.level });
     const current = savedRef.current;
     if (!current || !engineFailed.current || finishedGame.current === current.id) return;
     engineFailed.current = false;
@@ -363,6 +370,7 @@ function Play() {
       return;
     }
     setAsk(null);
+    if (savedRef.current) reportPlay("local_draw_offered", { game: savedRef.current.id, level: savedRef.current.level, ply: game.history().length, offer: previous + 1 });
     const next = { ...normalizedDrawOffers(savedRef.current?.drawOffers), [offerer]: previous + 1 };
     setDrawOffers(next);
     const current = savedRef.current;
@@ -405,6 +413,7 @@ function Play() {
     startingNewGameRef.current = true;
     setStartingNewGame(true);
     try {
+      reportPlay("post_match_exit", { game: s.id, mode: "computer", action: "home" });
       await showPostMatchAd(s.id, "home");
       await navigate({ to: "/" });
     } finally {
@@ -419,10 +428,16 @@ function Play() {
     startingNewGameRef.current = true;
     setStartingNewGame(true);
     try {
+      reportPlay("post_match_exit", { game: s.id, mode: "computer", action: "replay" });
       await showPostMatchAd(s.id, "replay");
       const g = createGame(rematchConfig(s));
-      if (g) await navigate({ to: "/play", search: { id: g.id }, replace: true });
-      else await navigate({ to: "/" });
+      if (g) {
+        report("play", "local_game_started", JSON.stringify({ game: g.id, level: g.level, mode: g.mode, fallback: false, rematch: true, from: s.id }));
+        await navigate({ to: "/play", search: { id: g.id }, replace: true });
+      } else {
+        reportPlay("play_start_blocked", { reason: "saved_game_limit" });
+        await navigate({ to: "/" });
+      }
     } finally {
       startingNewGameRef.current = false;
       setStartingNewGame(false);
@@ -479,7 +494,7 @@ function Play() {
   return (
     <main className="play-layout">
       <header className="flex w-full max-w-[560px] items-center justify-between">
-        <button className="play-back" aria-label={t("home")} disabled={startingNewGame} onClick={() => { if (result) void goHomeAfterMatch(); else void navigate({ to: "/" }); }}>
+        <button className="play-back" data-play-action="back" aria-label={t("home")} disabled={startingNewGame} onClick={() => { if (result) void goHomeAfterMatch(); else void navigate({ to: "/" }); }}>
           <ArrowLeft className="size-5" />
         </button>
         <span className="brand-wordmark play-wordmark text-2xl">Mr B Chess</span>
@@ -494,18 +509,18 @@ function Play() {
       </div>
 
       <div className="play-side">
-        <MoveHistory key={saved.id} game={game} reviewPly={reviewPly} onReview={setReviewPly} />
+        <MoveHistory key={saved.id} game={game} reviewPly={reviewPly} onReview={(ply) => { if (ply !== null) reportPlayOnce("move_review_opened", { game: saved.id, mode: "computer" }, `review:${saved.id}`); setReviewPly(ply); }} />
         {result && !showEnd ? (
           <div className="game-actions">
-            <Button variant="ghost" onClick={() => void playAgain()} disabled={startingNewGame} className="game-action-button">{t("playAgain")}</Button>
-            <Button variant="ghost" onClick={() => void goHomeAfterMatch()} disabled={startingNewGame} className="game-action-button">{t("home")}</Button>
+            <Button variant="ghost" data-play-action="replay" onClick={() => void playAgain()} disabled={startingNewGame} className="game-action-button">{t("playAgain")}</Button>
+            <Button variant="ghost" data-play-action="home" onClick={() => void goHomeAfterMatch()} disabled={startingNewGame} className="game-action-button">{t("home")}</Button>
           </div>
         ) : (
           <div className="game-actions">
-            <Button variant="ghost" onClick={() => offerDraw()} disabled={busy || game.history().length < 2 || drawOffers[vsAi ? human : game.turn()] >= MAX_DRAW_OFFERS} className="game-action-button game-action-draw">
+            <Button variant="ghost" data-play-action="draw_open" onClick={() => offerDraw()} disabled={busy || game.history().length < 2 || drawOffers[vsAi ? human : game.turn()] >= MAX_DRAW_OFFERS} className="game-action-button game-action-draw">
               <Handshake className="size-4" /> {t("offerDraw")}
             </Button>
-            <Button variant="ghost" onClick={() => setAsk("resign")} disabled={busy} className="game-action-button game-action-resign">
+            <Button variant="ghost" data-play-action="resign_open" onClick={() => setAsk("resign")} disabled={busy} className="game-action-button game-action-resign">
               <Flag className="size-4" /> {t("resign")}
             </Button>
           </div>
@@ -515,7 +530,7 @@ function Play() {
       <Modal open={engineError} title={t("enginePaused")}>
         <p role="status" className="mb-4 text-center text-sm">{t("enginePaused")}</p>
         <div className="flex flex-wrap justify-center gap-2">
-          <Button variant="ghost" className="game-action-button" onClick={retryEngine}>{t("tryAgain")}</Button>
+          <Button variant="ghost" data-play-action="engine_retry" className="game-action-button" onClick={retryEngine}>{t("tryAgain")}</Button>
           <Button variant="ghost" className="game-action-button" onClick={() => void navigate({ to: "/" })}>{t("goHome")}</Button>
         </div>
       </Modal>
@@ -535,7 +550,7 @@ function Play() {
         <p className="mb-4 text-center font-semibold">{t("confirmResign")}</p>
         <div className="flex gap-2">
           <button className="action-btn action-ghost" onClick={() => setAsk(null)}>{t("cancel")}</button>
-          <button className="action-btn action-gold" onClick={resign}>{t("resign")}</button>
+          <button className="action-btn action-gold" data-play-action="resign_confirm" onClick={resign}>{t("resign")}</button>
         </div>
       </Modal>
 
@@ -543,7 +558,7 @@ function Play() {
         <p className="mb-4 text-center font-semibold">{t("offerDraw")}</p>
         <div className="flex gap-2">
           <button className="action-btn action-ghost" onClick={() => setAsk(null)}>{t("cancel")}</button>
-          <button className="action-btn action-gold" onClick={() => offerDraw(true)}>{t("offerDraw")}</button>
+          <button className="action-btn action-gold" data-play-action="draw_offer" onClick={() => offerDraw(true)}>{t("offerDraw")}</button>
         </div>
       </Modal>
 
@@ -561,9 +576,9 @@ function Play() {
           <h2 className="brand-wordmark text-3xl">{title}</h2>
           <p className="text-muted-foreground">{resultText()}</p>
           {vsAi && ratingResult && <p className="font-semibold tabular-nums">{t("rating")}: {Math.round(ratingResult.rating) - ratingResult.delta} <span className={ratingResult.delta >= 0 ? "text-primary" : "text-destructive"}>{formatDelta(ratingResult.delta)}</span> → {formatRating(ratingResult.rating, ratingResult.games)}</p>}
-          <button onClick={() => setShowEnd(false)} className="action-btn action-ghost"><Eye className="size-4" />{t("viewBoard")}</button>
-          <button onClick={() => void playAgain()} disabled={startingNewGame} className="action-btn action-gold">{t("playAgain")}</button>
-          <button onClick={() => void goHomeAfterMatch()} disabled={startingNewGame} className="action-btn action-ghost">{t("home")}</button>
+          <button data-play-action="view_board" onClick={() => setShowEnd(false)} className="action-btn action-ghost"><Eye className="size-4" />{t("viewBoard")}</button>
+          <button data-play-action="replay" onClick={() => void playAgain()} disabled={startingNewGame} className="action-btn action-gold">{t("playAgain")}</button>
+          <button data-play-action="home" onClick={() => void goHomeAfterMatch()} disabled={startingNewGame} className="action-btn action-ghost">{t("home")}</button>
         </div>
       </Modal>
     </main>

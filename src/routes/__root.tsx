@@ -19,6 +19,7 @@ import { I18nProvider, resolveDeviceLang, translate } from "../lib/i18n";
 import { getSettings } from "../lib/storage";
 import { Toaster } from "../components/ui/sonner";
 import { NativeHost } from "../components/NativeHost";
+import { PlayJourney } from "../components/PlayJourney";
 import { WebGate } from "../components/WebGate";
 
 function useBoundaryLanguage() {
@@ -156,6 +157,7 @@ function RootComponent() {
       <I18nProvider>
         <WebGate><Outlet /></WebGate>
         <NativeHost />
+        <PlayJourney />
         <Toaster
           position="top-center"
           offset={{ top: "calc(16px + env(safe-area-inset-top))" }}
