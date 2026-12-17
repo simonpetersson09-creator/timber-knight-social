@@ -417,6 +417,7 @@ export type Database = {
           last_played: string | null
           last_reminder: string | null
           last_seen: string
+          month_stats_since: string | null
           name: string | null
           notify: boolean
           notify_play: boolean
@@ -445,6 +446,7 @@ export type Database = {
           last_played?: string | null
           last_reminder?: string | null
           last_seen?: string
+          month_stats_since?: string | null
           name?: string | null
           notify?: boolean
           notify_play?: boolean
@@ -472,6 +474,7 @@ export type Database = {
           last_played?: string | null
           last_reminder?: string | null
           last_seen?: string
+          month_stats_since?: string | null
           name?: string | null
           notify?: boolean
           notify_play?: boolean
