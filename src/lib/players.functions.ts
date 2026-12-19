@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { cleanName, friendCode } from "./profile";
+import { cleanName, friendCode, mayViewPhoto } from "./profile";
 import { COMPUTER_RATINGS, serverResetPatch } from "./rating";
 import { sanitizeDiagnosticDetail, sanitizeDiagnosticText } from "./diagnostics";
 import { Cred, PLAYER_COLS as COLS, allMatches, auth, db, deliverPushBatch, enforceAbuseLimit, requestSubject, sha256 as hash, stockholmDay } from "./server/core";
@@ -168,7 +168,22 @@ export const saveProfilePhoto = createServerFn({ method: "POST" })
 export const getProfilePhoto = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => Cred.extend({ player: z.string().uuid() }).parse(d))
   .handler(async ({ data }) => {
-    const { a } = await auth(data);
+    const { a, me } = await auth(data);
+    const other = data.player;
+    let friendship = false, sharedGame = false;
+    if (other !== me) {
+      const pair = `and(requester.eq.${me},addressee.eq.${other}),and(requester.eq.${other},addressee.eq.${me})`;
+      const seats = `and(white.eq.${me},black.eq.${other}),and(white.eq.${other},black.eq.${me})`;
+      const [f, g, m] = await Promise.all([
+        a.from("friendships").select("id").or(pair).limit(1),
+        a.from("games").select("id").or(`and(host.eq.${me},invitee.eq.${other}),and(host.eq.${other},invitee.eq.${me}),${seats}`).limit(1),
+        a.from("matches").select("id").or(seats).limit(1),
+      ]);
+      if (f.error || g.error || m.error) return { url: null };
+      friendship = !!f.data?.length;
+      sharedGame = !!g.data?.length || !!m.data?.length;
+    }
+    if (!mayViewPhoto(me, other, { friendship, sharedGame })) return { url: null };
     const { data: signed, error } = await a.storage.from("profile-photos").createSignedUrl(`${data.player}/avatar.jpg`, 3600);
     if (error || !signed) return { url: null };
     const url = new URL(signed.signedUrl);

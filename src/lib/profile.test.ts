@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { anonDigits, cleanName, displayName, guessCountry, isOnline } from "./profile";
+import { anonDigits, cleanName, displayName, guessCountry, isOnline, mayViewPhoto } from "./profile";
 describe("profile", () => {
   it("allows names up to 20 characters", () => expect(cleanName("a".repeat(20))).toBe("a".repeat(20)));
   it("rejects names over 20 characters", () => expect(() => cleanName("a".repeat(21))).toThrow());
@@ -16,4 +16,12 @@ describe("profile", () => {
     expect(isOnline(new Date(now - 60_000).toISOString(), now)).toBe(true);
     expect(isOnline(new Date(now - 180_000).toISOString(), now)).toBe(false);
   });
+});
+
+describe("profile photo access", () => {
+  const none = { friendship: false, sharedGame: false };
+  it("shows a player their own photo", () => expect(mayViewPhoto("a", "a", none)).toBe(true));
+  it("hides a stranger's photo", () => expect(mayViewPhoto("a", "b", none)).toBe(false));
+  it("shows a friend's photo", () => expect(mayViewPhoto("a", "b", { ...none, friendship: true })).toBe(true));
+  it("shows an opponent's photo", () => expect(mayViewPhoto("a", "b", { ...none, sharedGame: true })).toBe(true));
 });

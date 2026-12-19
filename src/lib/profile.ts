@@ -32,3 +32,7 @@ export function friendCode(): string {
   const b = crypto.getRandomValues(new Uint8Array(6));
   return [...b].map((x) => a[x % a.length]).join("");
 }
+
+/** A profile photo is shown only to its owner and to players already connected to them: a friend, a friend request or a shared game. */
+export const mayViewPhoto = (me: string, player: string, link: { friendship: boolean; sharedGame: boolean }) =>
+  me === player || link.friendship || link.sharedGame;
