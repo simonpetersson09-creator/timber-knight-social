@@ -1,3 +1,7 @@
+## Snabbare onlinekort på Hem
+- [x] Hämta med återställd identitet utan att invänta profilens incheckning; behåll senaste kort mellan appstarter
+- [x] Webbläsarprov: kort före färdig profil, kort i ny session före nätverkssvar och borttaget kort efter tomt svar; 502 tester godkända och bygge OK
+
 ## Bestående rating
 - [x] Ta bort ratingvalet; ignorera äldre ratingnollställningar och skydda ratingen även i Lovable Cloud utan historisk omräkning
 - [x] 79 tester godkända; telefonprov av resultat, månad och misslyckande; äldre reset och normal ratingändring verifierade med isolerade migrationstester

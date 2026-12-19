@@ -64,7 +64,7 @@ use the editor.
 - Computer ratings use an identity-scoped durable retry queue on start/foreground/online; deduped delivery retains failures and separates rating from finished-game counts.
 - Cancelling quick play also deletes a just-paired quick match before its first move (canAbandonQuick), so no opponent is left in an unplayed game.
 - iPad landscape (≥1000px wide, ≥700px high) puts the board left and moves/actions in a right column; portrait keeps the phone layout.
-- Non-sensitive page readbacks use identity-scoped session caches with SSR-safe external-store snapshots, and profiles share an in-memory snapshot; returning pages remain visible during refresh without caching credentials.
+- Page readbacks use identity-scoped SSR-safe caches without credentials: home.online survives app restarts for 48h; others stay session-only. Restored identity starts the home online read before profile check-in; profiles share an in-memory snapshot.
 - Shared MoveDeadline uses online expires_at or local last-move time; only moves reset expiry, and unrecorded completions survive cleanup.
 - OnlineStarter shares one start promise per intent to prevent duplicate games.
 - Diagnostics: see src/lib/AGENTS.md.

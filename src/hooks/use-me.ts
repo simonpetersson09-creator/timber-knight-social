@@ -10,6 +10,10 @@ const subscribe = (listener: () => void) => {
 };
 const getSnapshot = () => snapshot?.id === preparedIdentityId() ? snapshot : null;
 const getServerSnapshot = () => null;
+/** Restored credentials are ready before the profile's server check-in completes. */
+export function usePreparedIdentity() {
+  return useSyncExternalStore(subscribe, preparedIdentityId, getServerSnapshot);
+}
 export function useMe() {
   const me = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
   const [failed, setFailed] = useState(false);

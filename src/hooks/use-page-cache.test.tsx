@@ -4,9 +4,28 @@ import { usePageCache } from "./use-page-cache";
 
 const identity = vi.hoisted((): { id: string | null } => ({ id: "cache-device-a" }));
 vi.mock("@/lib/identity", () => ({ preparedIdentityId: () => identity.id }));
-afterEach(() => { cleanup(); sessionStorage.clear(); identity.id = "cache-device-a"; });
+afterEach(() => { cleanup(); sessionStorage.clear(); localStorage.clear(); identity.id = "cache-device-a"; });
 
 describe("page readback cache", () => {
+  it("restores a recent device readback after session storage was cleared", () => {
+    localStorage.setItem("mrbchess.page-cache.cache-device-a.restart.device", JSON.stringify({ savedAt: Date.now(), value: ["game-a"] }));
+    const { result } = renderHook(() => usePageCache<string[]>("restart", "device"));
+    expect(result.current[0]).toEqual(["game-a"]);
+    act(() => result.current[1]([]));
+    expect(JSON.parse(localStorage.getItem("mrbchess.page-cache.cache-device-a.restart.device")!).value).toEqual([]);
+  });
+
+  it("ignores a device readback older than 48 hours", () => {
+    localStorage.setItem("mrbchess.page-cache.cache-device-a.expired.device", JSON.stringify({ savedAt: Date.now() - 49 * 60 * 60_000, value: ["old-game"] }));
+    const { result } = renderHook(() => usePageCache<string[]>("expired", "device"));
+    expect(result.current[0]).toBeNull();
+  });
+
+  it("never restores another identity's device readback", () => {
+    localStorage.setItem("mrbchess.page-cache.other-device.isolated.device", JSON.stringify({ savedAt: Date.now(), value: ["private-game"] }));
+    const { result } = renderHook(() => usePageCache<string[]>("isolated", "device"));
+    expect(result.current[0]).toBeNull();
+  });
   it("waits for secure identity restoration before reading or writing caches", () => {
     identity.id = null;
     const { result } = renderHook(() => usePageCache<string[]>("secure-ready"));

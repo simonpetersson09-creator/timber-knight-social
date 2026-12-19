@@ -6,7 +6,7 @@ import { Globe, Settings, Users, UserPlus, Cpu, Infinity as InfinityIcon, Trophy
 import { formatRating } from "@/lib/rating";
 import { toast } from "sonner";
 import { getCred } from "@/lib/identity";
-import { useMe } from "@/hooks/use-me";
+import { useMe, usePreparedIdentity } from "@/hooks/use-me";
 import { usePageCache } from "@/hooks/use-page-cache";
 import { startSequentialPolling } from "@/lib/online-rules";
 import { MoveDeadline } from "@/components/MoveDeadline";
@@ -53,7 +53,8 @@ function Home() {
   const [stats, setStats] = usePageCache<Stats>("home.stats");
   const [open, setOpen] = useState<"ai" | null>(null);
   const { me } = useMe();
-  const [cachedOnline, setOnline] = usePageCache<OnlineRow[]>("home.online");
+  const identityId = usePreparedIdentity();
+  const [cachedOnline, setOnline] = usePageCache<OnlineRow[]>("home.online", "device");
   // Warm the statistics lists once per session so that page opens complete instead of jumping when they arrive.
   const [cachedLists, setLists] = usePageCache<LeaderboardLists>("leaderboard.lists");
   const listsWarm = cachedLists !== null;
@@ -92,16 +93,19 @@ function Home() {
   }, [me?.id]);
 
   useEffect(() => {
-    if (!me) return;
+    if (!identityId) return;
     let alive = true;
     const stop = startSequentialPolling(async () => {
       try {
         const rows = await myOnline({ data: getCred() });
         if (alive) setOnline(rows);
-      } catch (error) { if (alive) reportError("ongoing_games_read_failed", error); }
+      } catch (error) {
+        // A first-time identity may still be registering; profile completion restarts this read.
+        if (alive && me) reportError("ongoing_games_read_failed", error);
+      }
     }, 15_000);
     return () => { alive = false; stop(); };
-  }, [me]);
+  }, [identityId, me?.id, setOnline]);
   async function acceptInvite(id: string) {
     if (closingRef.current) return;
     closingRef.current = true;
