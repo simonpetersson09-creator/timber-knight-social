@@ -10,7 +10,7 @@ import { QrScanner } from "@/components/QrScanner";
 import { toast } from "sonner";
 import { z } from "zod";
 import { PageHeader } from "@/components/PageHeader";
-import { useMe } from "@/hooks/use-me";
+import { useMe, usePreparedIdentity } from "@/hooks/use-me";
 import { usePageCache } from "@/hooks/use-page-cache";
 import { useI18n } from "@/lib/i18n";
 import { getCred } from "@/lib/identity";
@@ -42,7 +42,8 @@ function FriendsPage() {
   const { t } = useI18n();
   const { code: linkCode } = Route.useSearch();
   const { me } = useMe();
-  const [cachedRows, setRows] = usePageCache<Row[]>("friends");
+  const identityId = usePreparedIdentity();
+  const [cachedRows, setRows] = usePageCache<Row[]>("friends", "device");
   const rows = cachedRows ?? [];
   const [code, setCode] = useState(linkCode ?? "");
   const [qr, setQr] = useState("");
@@ -62,8 +63,33 @@ function FriendsPage() {
     finally { setActionBusy(null); }
   }
 
-  const refresh = useCallback(() => { getFriends({ data: getCred() }).then(setRows).catch((error: unknown) => reportError("friends_read_failed", error)); }, []);
-  useEffect(() => { if (!me) return; refresh(); const i = setInterval(refresh, 30_000); return () => clearInterval(i); }, [me, refresh]);
+  const readPending = useRef(false);
+  const refresh = useCallback(async () => {
+    if (!identityId || readPending.current || document.visibilityState === "hidden") return;
+    readPending.current = true;
+    try {
+      const rows = await getFriends({ data: getCred() });
+      if (getCred().id === identityId) setRows(rows);
+    } catch (error) {
+      // New identities may still be registering; profile completion retries the read.
+      if (me) reportError("friends_read_failed", error);
+    } finally { readPending.current = false; }
+  }, [identityId, me?.id, setRows]);
+  useEffect(() => {
+    if (!identityId) return;
+    void refresh();
+    const i = setInterval(() => void refresh(), 30_000);
+    const foreground = () => { void refresh(); };
+    window.addEventListener("focus", foreground);
+    window.addEventListener("online", foreground);
+    document.addEventListener("visibilitychange", foreground);
+    return () => {
+      clearInterval(i);
+      window.removeEventListener("focus", foreground);
+      window.removeEventListener("online", foreground);
+      document.removeEventListener("visibilitychange", foreground);
+    };
+  }, [identityId, refresh]);
   const link = me ? appLink(`/add?code=${me.friend_code}`) : "";
   useEffect(() => { if (link) void QRCode.toDataURL(link, { margin: 1, width: 360, color: { dark: "#0b2a2e", light: "#f5ecd7" } }).then(setQr); }, [link]);
 

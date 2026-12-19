@@ -1,3 +1,7 @@
+## Snabbare Vänner och Statistik
+- [x] Behåll senaste listor mellan appstarter, hämta vänner med återställd identitet och uppdatera vid återkomst
+- [x] Webbläsarprov: vänner och tre listor före färdig profil/nätverk, tom vänlista ersätter sparad och nytt land visar aldrig gamla landets rader; 506 tester godkända och bygge OK
+
 ## Snabbare onlinekort på Hem
 - [x] Hämta med återställd identitet utan att invänta profilens incheckning; behåll senaste kort mellan appstarter
 - [x] Webbläsarprov: kort före färdig profil, kort i ny session före nätverkssvar och borttaget kort efter tomt svar; 502 tester godkända och bygge OK

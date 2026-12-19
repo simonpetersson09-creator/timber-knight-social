@@ -2,7 +2,7 @@ import { LeaderboardName } from "@/components/LeaderboardName";
 import { createFileRoute } from "@tanstack/react-router";
 import { Fragment, useEffect, useState } from "react";
 import { PageHeader } from "@/components/PageHeader";
-import { useMe } from "@/hooks/use-me";
+import { useMe, usePreparedIdentity } from "@/hooks/use-me";
 import { usePageCache } from "@/hooks/use-page-cache";
 import { useI18n } from "@/lib/i18n";
 import { readLeaderboardLists, type LeaderboardLists, type LeaderboardRow } from "@/lib/leaderboard-lists";
@@ -33,7 +33,9 @@ type Lists = LeaderboardLists;
 function Leaderboard() {
   const { t } = useI18n();
   const { me } = useMe();
-  const [lists, setLists] = usePageCache<Lists>("leaderboard.lists");
+  const identityId = usePreparedIdentity();
+  const [lists, setLists] = usePageCache<Lists>("leaderboard.lists", "device");
+  const country = me ? me.country : lists?.countryCode ?? null;
   const [stats, setStats] = usePageCache<Stats>("home.stats");
   const [mode, setMode] = useState<"all" | "ai" | "online">("all");
   useEffect(() => {
@@ -54,9 +56,9 @@ function Leaderboard() {
     };
   }, [me?.id, setStats]);
   useEffect(() => {
+    if (!identityId) return;
     let disposed = false;
     let pending = false;
-    const country = me?.country ?? null;
     const refresh = async () => {
       if (pending || document.visibilityState === "hidden") return;
       pending = true;
@@ -71,15 +73,17 @@ function Leaderboard() {
     };
     void refresh();
     window.addEventListener("focus", refresh);
+    window.addEventListener("online", refresh);
     window.addEventListener(STATS_CHANGED, refresh);
     document.addEventListener("visibilitychange", refresh);
     return () => {
       disposed = true;
       window.removeEventListener("focus", refresh);
+      window.removeEventListener("online", refresh);
       window.removeEventListener(STATS_CHANGED, refresh);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [me?.id, me?.country, t]);
+  }, [identityId, country, t, setLists]);
 
   const selected = stats ? statsForMode(stats, mode) : null;
   const winRate = selected?.played ? Math.round(selected.wins / selected.played * 100) : 0;
@@ -101,9 +105,9 @@ function Leaderboard() {
           ))}
         </div>
       </section>
-      <Board title={t("monthActive")} sub={t("gamesThisMonth")} rows={lists?.month} me={me?.id} empty={t("noRanking")} />
-      <Board title={me?.country ? `${flagOf(me.country)} ${t("country")}` : t("country")} sub={`${t("rating")} · ${t("allTime")}`} ranking rows={!me ? undefined : me.country ? lists?.country : []} me={me?.id} empty={me?.country ? t("noRanking") : t("pickCountry")} />
-      <Board title={t("world")} sub={`${t("rating")} · ${t("allTime")}`} ranking rows={lists?.world} me={me?.id} empty={t("noRanking")} />
+      <Board title={t("monthActive")} sub={t("gamesThisMonth")} rows={lists?.month} me={identityId ?? undefined} empty={t("noRanking")} />
+      <Board title={country ? `${flagOf(country)} ${t("country")}` : t("country")} sub={`${t("rating")} · ${t("allTime")}`} ranking rows={country ? (lists?.countryCode === country ? lists.country : undefined) : me ? [] : undefined} me={identityId ?? undefined} empty={country ? t("noRanking") : t("pickCountry")} />
+      <Board title={t("world")} sub={`${t("rating")} · ${t("allTime")}`} ranking rows={lists?.world} me={identityId ?? undefined} empty={t("noRanking")} />
     </main>
   );
 }

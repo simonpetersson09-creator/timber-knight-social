@@ -55,8 +55,8 @@ function Home() {
   const { me } = useMe();
   const identityId = usePreparedIdentity();
   const [cachedOnline, setOnline] = usePageCache<OnlineRow[]>("home.online", "device");
-  // Warm the statistics lists once per session so that page opens complete instead of jumping when they arrive.
-  const [cachedLists, setLists] = usePageCache<LeaderboardLists>("leaderboard.lists");
+  // Share the last successful statistics readback with the statistics page across app starts.
+  const [cachedLists, setLists] = usePageCache<LeaderboardLists>("leaderboard.lists", "device");
   const listsWarm = cachedLists !== null;
   useEffect(() => {
     if (!me || listsWarm) return;

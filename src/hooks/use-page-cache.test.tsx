@@ -7,6 +7,15 @@ vi.mock("@/lib/identity", () => ({ preparedIdentityId: () => identity.id }));
 afterEach(() => { cleanup(); sessionStorage.clear(); localStorage.clear(); identity.id = "cache-device-a"; });
 
 describe("page readback cache", () => {
+  it.each(["friends", "leaderboard.lists"])("replaces the restored %s readback with a successful empty read", (key) => {
+    const storageKey = `mrbchess.page-cache.cache-device-a.${key}.device`;
+    localStorage.setItem(storageKey, JSON.stringify({ savedAt: Date.now(), value: ["previous-row"] }));
+    const { result } = renderHook(() => usePageCache<string[]>(key, "device"));
+    expect(result.current[0]).toEqual(["previous-row"]);
+    act(() => result.current[1]([]));
+    expect(result.current[0]).toEqual([]);
+    expect(JSON.parse(localStorage.getItem(storageKey)!).value).toEqual([]);
+  });
   it("restores a recent device readback after session storage was cleared", () => {
     localStorage.setItem("mrbchess.page-cache.cache-device-a.restart.device", JSON.stringify({ savedAt: Date.now(), value: ["game-a"] }));
     const { result } = renderHook(() => usePageCache<string[]>("restart", "device"));
