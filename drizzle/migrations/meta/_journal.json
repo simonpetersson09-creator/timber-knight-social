@@ -232,6 +232,13 @@
       "when": 1797543806575,
       "tag": "0032_preserve_competitive_rating",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797687104404,
+      "tag": "0033_friend_request_push_without_custom_name",
+      "breakpoints": true
     }
   ]
 }
