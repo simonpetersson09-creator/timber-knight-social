@@ -26,7 +26,8 @@ import { getCred, loadMe } from "@/lib/identity";
 import { abandonQuickMatch, cancelGame, createLobby, inviteFriend, joinGame, gameAction, getOnlineGame, makeMove, quickMatch, rematchGame, sendChat } from "@/lib/online.functions";
 import { displayName, flagOf, isOnline } from "@/lib/profile";
 import { CHAT_PHRASES, createOnlineReadGuard, onlineGameCountsForStats, QUICK_WAIT_MS, shouldFallbackQuick, startSequentialPolling } from "@/lib/online-rules";
-import { startPageRefresh } from "@/lib/page-refresh";
+import { APP_RESUMED, startPageRefresh } from "@/lib/page-refresh";
+import { quickChatRemaining } from "@/lib/quick-chat";
 import { useBackHandler } from "@/lib/back-handler";
 import { CHECKMATE_RESULT_DELAY_MS, MATCH_NOTICE_MS, MAX_DRAW_OFFERS, PLAY_FALLBACK_NOTICE } from "@/lib/play-motion";
 import { celebrate, feedback } from "@/lib/feedback";
@@ -189,7 +190,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
   const { t } = useI18n();
   const navigate = useNavigate();
   const [d, setD] = useState<Data | null>(null);
-  const [bubble, setBubble] = useState<{ mine: boolean; text: string } | null>(null);
+  const [bubble, setBubble] = useState<{ mine: boolean; text: string; sentAt: string | number } | null>(null);
   const [promo, setPromo] = useState<{ from: Square; to: Square } | null>(null);
   const [ask, setAsk] = useState<"resign" | "offerDraw" | "chat" | null>(null);
   const [showResult, setShowResult] = useState(false);
@@ -266,7 +267,10 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
         const last = r.chat[r.chat.length - 1];
         if (!last) return;
         lastChat.current = last.id;
-        if (last.player !== r.me) { setBubble({ mine: false, text: t(CHAT[last.phrase] ?? "chat0") }); feedback("move"); }
+        if (last.player !== r.me && quickChatRemaining(last.created_at) > 0) {
+          setBubble({ mine: false, text: t(CHAT[last.phrase] ?? "chat0"), sentAt: last.created_at });
+          feedback("move");
+        }
       }
       if (r.game.pgn !== prevPgn.current) {
         setReviewPly(null);
@@ -300,7 +304,20 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
     if (resultTimer.current) clearTimeout(resultTimer.current);
   }, []);
   useEffect(() => { const i = setInterval(() => setNow(Date.now()), 500); return () => clearInterval(i); }, []);
-  useEffect(() => { if (!bubble) return; const x = setTimeout(() => setBubble(null), 3500); return () => clearTimeout(x); }, [bubble]);
+  useEffect(() => {
+    if (!bubble) return;
+    const expire = () => { if (quickChatRemaining(bubble.sentAt) === 0) setBubble(null); };
+    const x = setTimeout(() => setBubble(null), quickChatRemaining(bubble.sentAt));
+    window.addEventListener(APP_RESUMED, expire);
+    window.addEventListener("focus", expire);
+    document.addEventListener("visibilitychange", expire);
+    return () => {
+      clearTimeout(x);
+      window.removeEventListener(APP_RESUMED, expire);
+      window.removeEventListener("focus", expire);
+      document.removeEventListener("visibilitychange", expire);
+    };
+  }, [bubble]);
 
   const g = d?.game;
   const me = d?.me;
@@ -550,7 +567,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
       if (!readGuard.active) return;
       if (!result.ok) { reportPlay("online_chat_rejected", { game: id, phrase: i }); toast.error(t("error")); return; }
       reportPlay("online_chat_sent", { game: id, phrase: i });
-      setBubble({ mine: true, text: t(CHAT[i] ?? "chat0") });
+      setBubble({ mine: true, text: t(CHAT[i] ?? "chat0"), sentAt: Date.now() });
     } catch (error) {
       if (readGuard.active) { reportError("online_chat_failed", error); toast.error(t("error")); }
     } finally { setActionPending(false); }
