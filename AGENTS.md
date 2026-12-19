@@ -68,3 +68,4 @@ use the editor.
 - Shared MoveDeadline uses online expires_at or local last-move time; only moves reset expiry, and unrecorded completions survive cleanup.
 - OnlineStarter shares one start promise per intent to prevent duplicate games.
 - Diagnostics: see src/lib/AGENTS.md.
+- page-refresh unifies resume reads; links preload in view.

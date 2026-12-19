@@ -8,7 +8,7 @@ import { toast } from "sonner";
 import { getCred } from "@/lib/identity";
 import { useMe, usePreparedIdentity } from "@/hooks/use-me";
 import { usePageCache } from "@/hooks/use-page-cache";
-import { startSequentialPolling } from "@/lib/online-rules";
+import { startPageRefresh } from "@/lib/page-refresh";
 import { MoveDeadline } from "@/components/MoveDeadline";
 import { cancelGame, joinGame, myOnline, quickMatch } from "@/lib/online.functions";
 import { Button } from "@/components/ui/button";
@@ -95,7 +95,7 @@ function Home() {
   useEffect(() => {
     if (!identityId) return;
     let alive = true;
-    const stop = startSequentialPolling(async () => {
+    const stop = startPageRefresh(async () => {
       try {
         const rows = await myOnline({ data: getCred() });
         if (alive) setOnline(rows);
@@ -213,12 +213,12 @@ function Home() {
             )}
           </AnimatePresence>
 
-          <Button variant="ghost" className="action-btn action-blue" data-play-action="play_friend" onClick={() => void navigate({ to: "/online" })}>
+          <Button asChild variant="ghost" className="action-btn action-blue" data-play-action="play_friend"><Link to="/online" preload="viewport">
             <Users /> {t("playOnline")}
-          </Button>
-          <Button className="action-btn action-blue" data-play-action="statistics" onClick={() => void navigate({ to: "/leaderboard" })}>
+          </Link></Button>
+          <Button asChild className="action-btn action-blue" data-play-action="statistics"><Link to="/leaderboard" preload="viewport">
             <Trophy /> {t("stats")}
-          </Button>
+          </Link></Button>
         </motion.div>
 
         <motion.div variants={item} transition={{ duration: 0.45, ease: "easeOut" }} className="grid w-full grid-cols-3 place-items-center gap-1 pt-2">
@@ -369,5 +369,5 @@ function GameCard({ g, onDelete }: { g: SavedGame; onDelete: () => void }) {
 function Round({ label, to, action, onClick, children }: { label: string; to?: "/settings" | "/profile" | "/friends" | "/leaderboard"; action?: string; onClick?: () => void; children: React.ReactNode }) {
   const inner = <><span className="round-btn">{children}</span><span className="round-label">{label}</span></>;
   const cls = "flex h-auto w-[96px] max-w-full min-w-0 flex-col items-center gap-1.5 bg-transparent p-0 hover:bg-transparent hover:text-foreground active:scale-[0.92] transition-transform";
-  return to ? <Link to={to} className={cls} aria-label={label}>{inner}</Link> : <Button variant="ghost" className={cls} aria-label={label} data-play-action={action} onClick={onClick}>{inner}</Button>;
+  return to ? <Link to={to} preload="viewport" className={cls} aria-label={label}>{inner}</Link> : <Button variant="ghost" className={cls} aria-label={label} data-play-action={action} onClick={onClick}>{inner}</Button>;
 }

@@ -12,6 +12,7 @@ import { flagOf } from "@/lib/profile";
 import { reportError } from "@/lib/report";
 import { formatRating } from "@/lib/rating";
 import { visibleLeaderboardRows } from "@/lib/leaderboard-display";
+import { startPageRefresh } from "@/lib/page-refresh";
 
 export const Route = createFileRoute("/leaderboard")({
   head: () => ({
@@ -71,17 +72,10 @@ function Leaderboard() {
         if (!disposed) { reportError("statistics_read_failed", error); toast.error(t("error")); }
       } finally { pending = false; }
     };
-    void refresh();
-    window.addEventListener("focus", refresh);
-    window.addEventListener("online", refresh);
-    window.addEventListener(STATS_CHANGED, refresh);
-    document.addEventListener("visibilitychange", refresh);
+    const stop = startPageRefresh(refresh, null, [STATS_CHANGED]);
     return () => {
       disposed = true;
-      window.removeEventListener("focus", refresh);
-      window.removeEventListener("online", refresh);
-      window.removeEventListener(STATS_CHANGED, refresh);
-      document.removeEventListener("visibilitychange", refresh);
+      stop();
     };
   }, [identityId, country, t, setLists]);
 

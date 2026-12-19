@@ -26,6 +26,7 @@ import { getCred, loadMe } from "@/lib/identity";
 import { abandonQuickMatch, cancelGame, createLobby, inviteFriend, joinGame, gameAction, getOnlineGame, makeMove, quickMatch, rematchGame, sendChat } from "@/lib/online.functions";
 import { displayName, flagOf, isOnline } from "@/lib/profile";
 import { CHAT_PHRASES, createOnlineReadGuard, onlineGameCountsForStats, QUICK_WAIT_MS, shouldFallbackQuick, startSequentialPolling } from "@/lib/online-rules";
+import { startPageRefresh } from "@/lib/page-refresh";
 import { useBackHandler } from "@/lib/back-handler";
 import { CHECKMATE_RESULT_DELAY_MS, MATCH_NOTICE_MS, MAX_DRAW_OFFERS, PLAY_FALLBACK_NOTICE } from "@/lib/play-motion";
 import { celebrate, feedback } from "@/lib/feedback";
@@ -286,7 +287,7 @@ function MatchSession({ managed, onReady }: { managed?: "quick" | "online"; onRe
   useOpeningNotice(game, showNotice);
   useEffect(() => {
     // Realtime doorbell: empty "changed" signal, data still read via the verified server function.
-    const stop = startSequentialPolling(load, 10_000);
+    const stop = startPageRefresh(load, 10_000);
     const channel = supabase
       .channel(`chess-game-${id}`)
       .on("broadcast", { event: "changed" }, () => { void load(); })

@@ -1,3 +1,7 @@
+## Mjukare sidbyten och återkomst
+- [x] Förbered vanliga sidlänkar och uppdatera Hem, Vänner, Statistik och onlineparti direkt vid återkomst utan att tömma innehållet
+- [x] 512 tester godkända; webbläsarprov av Hem, Statistik, Vänner, Inställningar, Spela med vän och bibehållet onlinebräde vid återkomst; bygge OK
+
 ## Snabbare Vänner och Statistik
 - [x] Behåll senaste listor mellan appstarter, hämta vänner med återställd identitet och uppdatera vid återkomst
 - [x] Webbläsarprov: vänner och tre listor före färdig profil/nätverk, tom vänlista ersätter sparad och nytt land visar aldrig gamla landets rader; 506 tester godkända och bygge OK

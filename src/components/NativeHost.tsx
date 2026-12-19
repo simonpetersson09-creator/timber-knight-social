@@ -11,6 +11,7 @@ import { adForegroundActive } from "@/lib/ad-rules";
 import { flushReports, report, reportError, setReportAppInfo } from "@/lib/report";
 import { loadMe } from "@/lib/identity";
 import { flushPendingRatings } from "@/lib/pending-ratings";
+import { APP_RESUMED, startPageRefresh } from "@/lib/page-refresh";
 
 /** App-wide native behaviour: navigation, ads, push and error reports. */
 export function NativeHost() {
@@ -40,13 +41,14 @@ export function NativeHost() {
         dpr: Math.round(window.devicePixelRatio * 10) / 10, online: navigator.onLine, webBuild: import.meta.env["VITE_CHESS_BUILD"] ?? "development",
       }));
     }
-    const syncRatings = () => { void flushPendingRatings().then((sent) => { if (sent) void loadMe(true).catch(() => {}); }); };
-    void loadMe().catch(() => {});
-    syncRatings();
-    const foreground = () => { if (document.visibilityState === "visible") { void loadMe(true).catch(() => {}); void flushReports(); syncRatings(); } };
-    const heartbeat = setInterval(foreground, 60_000);
-    window.addEventListener("online", foreground);
-    document.addEventListener("visibilitychange", foreground);
+    const syncRatings = async () => { const sent = await flushPendingRatings(); if (sent) await loadMe(true).catch(() => {}); };
+    let first = true;
+    const foreground = async () => {
+      const profile = loadMe(!first).catch(() => {});
+      first = false;
+      await Promise.all([profile, flushReports(), syncRatings()]);
+    };
+    const stopRefresh = startPageRefresh(foreground, 60_000);
     const onErr = (e: ErrorEvent) => {
       // Engine worker failures are reported once by stockfish.ts, not again as app crashes.
       if ((e.filename || "").includes("/engine/stockfish.js")) return;
@@ -55,7 +57,7 @@ export function NativeHost() {
     const onRej = (e: PromiseRejectionEvent) => reportError("app_unhandled_rejection", e.reason);
     window.addEventListener("error", onErr);
     window.addEventListener("unhandledrejection", onRej);
-    return () => { clearInterval(heartbeat); window.removeEventListener("online", foreground); document.removeEventListener("visibilitychange", foreground); window.removeEventListener("error", onErr); window.removeEventListener("unhandledrejection", onRej); };
+    return () => { stopRefresh(); window.removeEventListener("error", onErr); window.removeEventListener("unhandledrejection", onRej); };
   }, []);
 
   useEffect(() => {
@@ -95,8 +97,10 @@ export function NativeHost() {
           else void router.navigate({ to: "/" });
         })),
         listen(() => App.addListener("appStateChange", ({ isActive }) => {
+          const resumed = !nativeActive && isActive;
           nativeActive = isActive;
           syncForeground();
+          if (resumed) window.dispatchEvent(new Event(APP_RESUMED));
         })),
       ])).filter((handle) => handle !== null);
       const cleanup = () => handles.forEach((handle) => { void Promise.resolve(handle.remove()).catch(() => {}); });
