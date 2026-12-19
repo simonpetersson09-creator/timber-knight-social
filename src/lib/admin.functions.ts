@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { clearSession, updateSession, useSession } from "@tanstack/react-start/server";
 import { z } from "zod";
+import { canReceiveTestPush } from "./push-delivery";
 import { buildAdminStats, isAdminVisibleEvent, type AdminAppDay, type AdminEvent, type AdminMatch, type AdminPlayer } from "./admin-stats";
 import { buildRetention } from "./admin-retention";
 import { ADMIN_SESSION_SECONDS, isAdminSession, type AdminSession } from "./admin-session";
@@ -153,9 +154,11 @@ export const adminPushTest = createServerFn({ method: "POST" })
   .inputValidator((d: unknown) => z.object({ playerNumber: z.number().int(), hubToken: HubToken }).parse(d))
   .handler(async ({ data }) => {
     const a = await adminClient(data.hubToken, process.env["HUB_SHARED_SECRET"]);
-    const { data: player, error } = await a.from("players").select("id").eq("player_number", data.playerNumber).is("deleted_at", null).maybeSingle();
+    const { data: player, error } = await a.from("players").select("id, is_test").eq("player_number", data.playerNumber).is("deleted_at", null).maybeSingle();
     if (error) throw new Error("test_player_read_failed");
     if (!player) return { result: "not_found" as const };
+    // Test notifications reach only devices explicitly marked as test devices, never ordinary players.
+    if (!canReceiveTestPush(player)) return { result: "not_test_device" as const };
     const { notifyTest } = await import("./server/core");
     return { result: await notifyTest(a, player.id) };
   });

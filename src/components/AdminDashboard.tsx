@@ -124,7 +124,7 @@ export default function AdminDashboard({ diagram = false }: { diagram?: boolean 
     setLoading(true); setError(null); setPushMessage("");
     try {
       const response = await adminPushTest({ data: { playerNumber: Number(num), ...(hubToken ? { hubToken } : {}) } });
-      setPushMessage({ sent: "Testnotisen skickades.", missing_token: "Enheten har ingen registrerad notismottagare.", not_configured: "Notisleveransen är inte konfigurerad ännu.", not_found: "Spelarnumret hittades inte.", failed: "Testnotisen kunde inte skickas." }[response.result]);
+      setPushMessage({ sent: "Testnotisen skickades.", missing_token: "Enheten har ingen registrerad notismottagare.", not_configured: "Notisleveransen är inte konfigurerad ännu.", not_found: "Spelarnumret hittades inte.", not_test_device: "Testnotiser går bara till testenheter. Markera enheten som test först.", failed: "Testnotisen kunde inte skickas." }[response.result]);
     } catch {
       setError("Testnotisen kunde inte skickas. Försök igen.");
     } finally { setLoading(false); }

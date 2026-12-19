@@ -46,3 +46,8 @@ export function pushText(messageKey: string, params: Record<string, string>): { 
   if (messageKey === "pushDrawOffer") return { key: "drawOffer", params: { ...params, side: params["name"] ?? "" } };
   return { key: messageKey, params };
 }
+
+/** Admin test notifications may only reach devices explicitly marked as test devices. */
+export function canReceiveTestPush(player: { is_test: boolean }): boolean {
+  return player.is_test === true;
+}

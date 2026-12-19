@@ -54,3 +54,11 @@ describe("game-end and draw-offer notifications", () => {
     expect(pushText("pushGameWon", { name: "Alva" })).toEqual({ key: "pushGameWon", params: { name: "Alva" } });
   });
 });
+
+describe("admin test notifications", () => {
+  it("reach only devices marked as test devices", async () => {
+    const { canReceiveTestPush } = await import("./push-delivery");
+    expect(canReceiveTestPush({ is_test: true })).toBe(true);
+    expect(canReceiveTestPush({ is_test: false })).toBe(false);
+  });
+});
