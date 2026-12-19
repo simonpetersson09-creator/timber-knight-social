@@ -293,11 +293,10 @@ function OnlineCard({ g, busy, closing, onAccept, onDecline }: { g: OnlineRow; b
     </div>
   );
   return (
-    <div className={`game-card card-active-game ${g.myTurn ? "card-you" : "card-opp"}`}>
+    <div className={`game-card ${g.myTurn ? "card-you" : "card-opp"}`}>
       <Link to="/match" search={{ id: g.id }} className="card-link" data-play-action="resume_online">
         <span className={`card-chip${g.myTurn ? " card-chip-light" : ""}`}><Play /></span>
         <span className="card-body"><span className="card-name">{name}</span>
-          <span className="card-sub">♟ {g.moveNo}</span>
           <MoveDeadline expiresAt={g.expires_at} />
         </span>
         <span className={g.myTurn ? "card-pill card-pill-action animate-pulse" : "card-pill"}>{g.myTurn ? t("yourTurn") : t("opponentTurn")}</span>
