@@ -1,3 +1,5 @@
+import { isInappropriateName } from "./name-filter";
+
 export const NAME_MAX = 20;
 export const AVATARS = ["♞", "♜", "♝", "♛", "♚", "♟", "🦁", "🦊", "🐻", "🦉", "🐺", "🐯", "🦅", "🐲", "🎩", "👑"];
 export const COUNTRIES = ["SE","NO","DK","FI","IS","DE","GB","IE","FR","ES","PT","IT","NL","BE","CH","AT","PL","CZ","SK","SI","HR","HU","RO","GR","TR","UA","RU","US","CA","MX","BR","AR","IN","BD","ID","MY","VN","TH","JP","KR","CN","AU","NZ","ZA","EG","NG"];
@@ -9,6 +11,7 @@ export function cleanName(raw: string): string | null {
   if (!n) return null;
   if ([...n].length > NAME_MAX) throw new Error("too_long");
   if (/^(spelare|player)\s*#?\d+$/i.test(n)) throw new Error("taken"); // reserved for default names
+  if (isInappropriateName(n)) throw new Error("inappropriate");
   return n;
 }
 let playerWord = "Spelare {n}";

@@ -32,7 +32,10 @@ export const updateProfile = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { a, me } = await auth(data);
     let name: string | null;
-    try { name = cleanName(data.name); } catch (e) { return { error: (e instanceof Error && e.message === "taken" ? "taken" : "too_long") as "taken" | "too_long" }; }
+    try { name = cleanName(data.name); } catch (e) {
+      const reason = e instanceof Error ? e.message : "too_long";
+      return { error: reason === "inappropriate" ? "inappropriate" as const : reason === "taken" ? "taken" as const : "too_long" as const };
+    }
     const { error } = await a.from("players").update({ name, ...(data.avatar && !data.avatar.startsWith("photo:") ? { avatar: data.avatar } : {}), country: data.country }).eq("id", me);
     if (error) return { error: error.code === "23505" ? ("taken" as const) : ("failed" as const) };
     return { error: null };

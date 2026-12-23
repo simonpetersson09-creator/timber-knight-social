@@ -73,7 +73,7 @@ function SettingsPage() {
       if (r.error === "failed") reportError("profile_save_failed", r.error);
       // Which parts changed and how it went; the name itself is never logged.
       reportPlay("profile_saved", { result: r.error ?? "ok", name: name !== (me.name ?? ""), country: nextCountry !== me.country });
-      if (r.error) toast.error(t(r.error === "taken" ? "nameTaken" : r.error === "too_long" ? "nameTooLong" : "error"));
+      if (r.error) toast.error(t(r.error === "inappropriate" ? "nameInappropriate" : r.error === "taken" ? "nameTaken" : r.error === "too_long" ? "nameTooLong" : "error"));
       else { setEditing(false); setCountry(nextCountry); reload(true); toast.success(t("saved")); }
     } catch (error) { reportError("profile_save_failed", error); toast.error(t("error")); } finally { setBusy(false); }
   }

@@ -28,6 +28,7 @@ export const KEYS = [
   "rematch", "rematchWants", "noOpponentNow", "noOpponentChoice", "waitLonger", "vsComputer",
   "pushGameWon", "pushGameLost", "pushGameDraw",
   "allGames", "againstComputer", "yourMeetings", "showAllPlayers", "showLess",
+  "nameInappropriate",
 ] as const;
 export type Key = (typeof KEYS)[number];
 
