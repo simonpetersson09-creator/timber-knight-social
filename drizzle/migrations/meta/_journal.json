@@ -239,6 +239,13 @@
       "when": 1797687104404,
       "tag": "0033_friend_request_push_without_custom_name",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1798321104325,
+      "tag": "0034_discard_obsolete_turn_notifications",
+      "breakpoints": true
     }
   ]
 }

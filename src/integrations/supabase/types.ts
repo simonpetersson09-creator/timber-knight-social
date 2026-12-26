@@ -570,6 +570,20 @@ export type Database = {
         }
         Returns: Record<string, unknown>
       }
+      chess_move_push_current: {
+        Args: {
+          p_black: string
+          p_event: string
+          p_fen: string
+          p_game: string
+          p_key: string
+          p_last_move: string
+          p_player: string
+          p_status: string
+          p_white: string
+        }
+        Returns: boolean
+      }
       chess_online_result_counts: {
         Args: { p_reason: string }
         Returns: boolean
